@@ -1,11 +1,19 @@
 const request = require('supertest');
 
-// app.js loads the users routes, which load the email queue, which opens a Redis
-// connection. Mock the queue so the test doesn't need Redis and Jest can exit cleanly.
+// app.js loads the routes, which load the queues, which open Redis connections.
+// Mock both queues so the test doesn't need Redis and Jest can exit cleanly.
 jest.mock('./shared/queue/emailQueue', () => ({
   sendWelcomeEmail: jest.fn(),
   sendPasswordResetEmail: jest.fn(),
   sendOrderConfirmationEmail: jest.fn(),
+  sendPaymentConfirmationEmail: jest.fn(),
+  sendPaymentRefundedEmail: jest.fn(),
+  sendOrderExpiredEmail: jest.fn(),
+}));
+
+jest.mock('./shared/queue/orderExpiryQueue', () => ({
+  scheduleOrderExpiry: jest.fn(),
+  cancelOrderExpiry: jest.fn(),
 }));
 
 const app = require('./app');

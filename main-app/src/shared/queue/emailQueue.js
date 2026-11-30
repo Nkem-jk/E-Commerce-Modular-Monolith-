@@ -38,18 +38,47 @@ const sendWelcomeEmail = (user) =>
 const sendPasswordResetEmail = (user, resetUrl) =>
   enqueueEmail("password_reset", user.email, { name: user.name, resetUrl });
 
+const orderItemsPayload = (order) =>
+  order.items.map((item) => ({
+    name: item.product.name,
+    quantity: item.quantity,
+    price: item.price,
+  }));
+
 const sendOrderConfirmationEmail = (user, order) => {
   enqueueEmail("order_confirmation", user.email, {
     name: user.name,
     orderId: order.id,
     total: order.total,
-    items: order.items.map((index) => ({
-      name: index.product.name,
-      quantity: index.quantity,
-      price: index.price,
-    })),
+    items: orderItemsPayload(order),
   });
 };
+
+// Sent once Paystack confirms payment (replaces the old checkout-time email)
+const sendPaymentConfirmationEmail = (user, order, reference) =>
+  enqueueEmail("payment_confirmation", user.email, {
+    name: user.name,
+    orderId: order.id,
+    total: order.total,
+    reference,
+    items: orderItemsPayload(order),
+  });
+
+// Sent when a customer pays after their order already expired and we refund them
+const sendPaymentRefundedEmail = (user, order, amount, reference) =>
+  enqueueEmail("payment_refunded", user.email, {
+    name: user.name,
+    orderId: order.id,
+    amount,
+    reference,
+  });
+
+// Sent when the 15-minute hold lapses with no payment and the order is cancelled
+const sendOrderExpiredEmail = (user, order) =>
+  enqueueEmail("order_expired", user.email, {
+    name: user.name,
+    orderId: order.id,
+  });
 
 module.exports = {
   emailQueue,
@@ -57,4 +86,7 @@ module.exports = {
   sendWelcomeEmail,
   sendPasswordResetEmail,
   sendOrderConfirmationEmail,
+  sendPaymentConfirmationEmail,
+  sendPaymentRefundedEmail,
+  sendOrderExpiredEmail,
 };
