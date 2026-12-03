@@ -13,6 +13,7 @@ const { cancelOrderExpiry } = require("../../shared/queue/orderExpiryQueue");
 const {
   sendPaymentConfirmationEmail,
   sendPaymentRefundedEmail,
+  sendPaymentMismatchAlert,
 } = require("../../shared/queue/emailQueue");
 
 // A per-order reference Paystack can echo back to us on the webhook. Kept stable
@@ -34,7 +35,16 @@ async function initializePayment(userId, orderId) {
       total: true,
       expiresAt: true,
       user: { select: { email: true } },
-      payment: { select: { id: true, reference: true, status: true } },
+      payment: {
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          amount: true,
+          authorizationUrl: true,
+          accessCode: true,
+        },
+      },
     },
   });
 
@@ -52,7 +62,28 @@ async function initializePayment(userId, orderId) {
     throw new AppError("This order has expired", 400);
   }
 
-  // One payment row per order (orderId is unique). Reuse it across attempts.
+  // Customer coming back to pay: if we already initialized a session, return the
+  // saved URL. Re-sending a reference Paystack has already seen is rejected, so
+  // calling initialize again would hand them an error instead of a payment page.
+  if (
+    order.payment &&
+    order.payment.status === PAYMENT_STATUS.PENDING &&
+    order.payment.authorizationUrl
+  ) {
+    return {
+      id: order.payment.id,
+      orderId,
+      reference: order.payment.reference,
+      amount: order.payment.amount,
+      status: order.payment.status,
+      authorizationUrl: order.payment.authorizationUrl,
+      accessCode: order.payment.accessCode,
+    };
+  }
+
+  // No live session yet. One payment row per order (orderId is unique); the
+  // reference is stable, so a row whose initialize never completed is retried
+  // with the same reference (Paystack has not seen it).
   const reference = order.payment?.reference ?? newReference(orderId);
 
   if (!order.payment) {
@@ -137,6 +168,8 @@ async function finalizeSuccessfulCharge(reference) {
   if (verified.status !== "success") return; // not actually paid
 
   if (verified.amount !== payment.amount) {
+    // Hold it for a human: don't fulfil and don't auto-refund. The payment stays
+    // in `processing` and an ops alert goes out so someone can decide.
     await paymentsRepository.update({
       where: { id: payment.id },
       data: {
@@ -149,6 +182,23 @@ async function finalizeSuccessfulCharge(reference) {
     console.error(
       `[payments] amount mismatch on order ${payment.orderId}: expected ${payment.amount}, got ${verified.amount}`,
     );
+
+    const adminEmail = process.env.ADMIN_ALERT_EMAIL;
+
+    if (adminEmail) {
+      sendPaymentMismatchAlert(adminEmail, {
+        orderId: payment.orderId,
+        reference: payment.reference,
+        expected: payment.amount,
+        paid: verified.amount,
+        customerEmail: payment.order?.user?.email ?? null,
+      });
+    } else {
+      console.error(
+        "[payments] ADMIN_ALERT_EMAIL not set; amount mismatch not alerted by email",
+      );
+    }
+
     return;
   }
 
@@ -162,7 +212,26 @@ async function finalizeSuccessfulCharge(reference) {
 }
 
 async function markPaid(payment, verified) {
+  // Claim the order atomically: the paid transition only runs while it is still
+  // pending. This is the single gate that makes finalisation safe against both
+  // concurrent duplicate webhooks and the expiry job racing us — the database,
+  // not an earlier in-memory read, decides who wins.
+  let claimedCount = 0;
+
   await prisma.$transaction(async (tx) => {
+    const claimed = await ordersRepository.updateMany(
+      {
+        where: { id: payment.orderId, status: ORDER_STATUS.PENDING },
+        data: { status: ORDER_STATUS.PAID },
+      },
+      tx,
+    );
+
+    claimedCount = claimed.count;
+
+    // Someone else already moved the order on; don't touch the payment here.
+    if (claimedCount === 0) return;
+
     await paymentsRepository.update(
       {
         where: { id: payment.id },
@@ -176,18 +245,26 @@ async function markPaid(payment, verified) {
       },
       tx,
     );
-
-    await ordersRepository.update(
-      {
-        where: { id: payment.orderId },
-        data: { status: ORDER_STATUS.PAID },
-        select: { id: true },
-      },
-      tx,
-    );
   });
 
-  // The hold is satisfied; drop the pending expiry job so it never fires.
+  if (claimedCount === 0) {
+    // The order is no longer pending. Re-read to find out why.
+    const order = await ordersRepository.findOne({
+      where: { id: payment.orderId },
+      select: { status: true },
+    });
+
+    // Expiry cancelled it after we checked: the customer paid for a cancelled
+    // order, so refund them. (Already paid => a duplicate webhook won; stop.)
+    if (order?.status === ORDER_STATUS.CANCELLED) {
+      await refundLateCharge(payment, verified);
+    }
+
+    return;
+  }
+
+  // We are the one call that moved the order to paid. Only we notify, so the
+  // customer gets exactly one confirmation email.
   await cancelOrderExpiry(payment.orderId);
 
   if (payment.order.user) {

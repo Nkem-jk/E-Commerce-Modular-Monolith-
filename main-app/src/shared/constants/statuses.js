@@ -6,11 +6,11 @@ const ORDER_STATUS = {
 };
 
 const PAYMENT_STATUS = {
-  PENDING: 'pending',
-  PROCESSING: 'processing',
-  SUCCESS: 'success',
-  REFUNDED: 'refunded',
-  REFUND_FAILED: 'refund_failed',
+  PENDING: "pending",
+  PROCESSING: "processing",
+  SUCCESS: "success",
+  REFUNDED: "refunded",
+  REFUND_FAILED: "refund_failed",
 };
 
-module.exports = { ORDER_STATUS, PAYMENT_STATUS};
+module.exports = { ORDER_STATUS, PAYMENT_STATUS };

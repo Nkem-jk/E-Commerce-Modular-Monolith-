@@ -9,6 +9,7 @@ jest.mock('./shared/queue/emailQueue', () => ({
   sendPaymentConfirmationEmail: jest.fn(),
   sendPaymentRefundedEmail: jest.fn(),
   sendOrderExpiredEmail: jest.fn(),
+  sendPaymentMismatchAlert: jest.fn(),
 }));
 
 jest.mock('./shared/queue/orderExpiryQueue', () => ({

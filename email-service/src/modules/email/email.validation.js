@@ -6,6 +6,7 @@ const EMAIL_TYPES = [
   "order_confirmation",
   "payment_confirmation",
   "payment_refunded",
+  "payment_mismatch",
   "order_expired",
 ];
 
@@ -58,6 +59,15 @@ const orderExpiredData = Joi.object({
   orderId: Joi.number().integer().positive().required(),
 });
 
+// Internal ops alert; no customer name, addressed to an admin inbox
+const paymentMismatchData = Joi.object({
+  orderId: Joi.number().integer().positive().required(),
+  reference: Joi.string().required(),
+  expected: Joi.number().integer().min(0).required(), // kobo
+  paid: Joi.number().integer().min(0).required(), // kobo
+  customerEmail: Joi.string().email().allow(null, ""),
+});
+
 module.exports = {
   EMAIL_TYPES,
   send: {
@@ -75,6 +85,7 @@ module.exports = {
             { is: "order_confirmation", then: orderConfirmationData },
             { is: "payment_confirmation", then: paymentConfirmationData },
             { is: "payment_refunded", then: paymentRefundedData },
+            { is: "payment_mismatch", then: paymentMismatchData },
             { is: "order_expired", then: orderExpiredData },
           ],
         })

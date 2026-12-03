@@ -242,6 +242,7 @@ Each piece also keeps its own scripts — run them with `--prefix main-app` / `-
 | `PAYSTACK_SECRET_KEY`   | Paystack secret key (use a test key locally)     |
 | `PAYSTACK_CALLBACK_URL` | Where Paystack redirects the customer after payment |
 | `ORDER_HOLD_MINUTES`    | Optional — minutes stock is held before auto-cancel (default `15`) |
+| `ADMIN_ALERT_EMAIL`     | Optional — ops inbox alerted when a paid amount doesn't match the order total |
 
 **email-service**
 
@@ -313,6 +314,7 @@ Content-Type: application/json
 | `order_confirmation` | `{ name, orderId, total, items: [{ name, quantity, price }] }` (kobo) |
 | `payment_confirmation` | `{ name, orderId, total, reference, items: [{ name, quantity, price }] }` (kobo) |
 | `payment_refunded`   | `{ name, orderId, amount, reference }` (kobo)                         |
+| `payment_mismatch`   | `{ orderId, reference, expected, paid, customerEmail }` (kobo) — internal ops alert |
 | `order_expired`      | `{ name, orderId }`                                                   |
 
 Responses are idempotent on `jobId`: if a job already succeeded, the service returns the existing log instead of sending again. If Resend fails, the row is marked `failed` and the endpoint signals whether a retry is worthwhile: a **502** for transient problems (network/timeout, rate limiting, or a Resend 5xx) that the caller can retry, or a **422** for permanent ones (invalid address, validation failure, bad payload or config) that a retry won't fix.

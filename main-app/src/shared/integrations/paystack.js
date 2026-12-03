@@ -63,7 +63,9 @@ function refundTransaction(reference) {
 }
 
 function isValidSignature(rawBody, signature) {
-  if (!signature || !process.env.PAYSTACK_SECRET_KEY) return false;
+  // Guard rawBody too: a missing body would make crypto .update(undefined) throw,
+  // turning a bad request into a 500 instead of a clean 401.
+  if (!rawBody || !signature || !process.env.PAYSTACK_SECRET_KEY) return false;
 
   const expected = crypto
     .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY)

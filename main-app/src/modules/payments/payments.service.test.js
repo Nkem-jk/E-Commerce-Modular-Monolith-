@@ -15,6 +15,7 @@ jest.mock("./payments.repository", () => ({
 jest.mock("../orders/orders.repository", () => ({
   findOne: jest.fn(),
   update: jest.fn(),
+  updateMany: jest.fn(),
 }));
 
 jest.mock("../../shared/integrations/paystack", () => ({
@@ -31,6 +32,7 @@ jest.mock("../../shared/queue/orderExpiryQueue", () => ({
 jest.mock("../../shared/queue/emailQueue", () => ({
   sendPaymentConfirmationEmail: jest.fn(),
   sendPaymentRefundedEmail: jest.fn(),
+  sendPaymentMismatchAlert: jest.fn(),
 }));
 
 const paymentsRepository = require("./payments.repository");
@@ -40,6 +42,7 @@ const { cancelOrderExpiry } = require("../../shared/queue/orderExpiryQueue");
 const {
   sendPaymentConfirmationEmail,
   sendPaymentRefundedEmail,
+  sendPaymentMismatchAlert,
 } = require("../../shared/queue/emailQueue");
 const service = require("./payments.service");
 
@@ -153,14 +156,49 @@ describe("initializePayment", () => {
     expect(result.authorizationUrl).toBe("https://paystack.test/pay/xyz");
   });
 
-  it("reuses the existing payment reference and does not create a second row", async () => {
+  it("returns the saved authorization URL without re-calling Paystack when a session already exists", async () => {
     ordersRepository.findOne.mockResolvedValue({
       id: 7,
       status: "pending",
       total: 150000,
       expiresAt: futureDate(),
       user: { email: "ada@example.com" },
-      payment: { id: 10, reference: "order_7_existing", status: "pending" },
+      payment: {
+        id: 10,
+        reference: "order_7_existing",
+        status: "pending",
+        amount: 150000,
+        authorizationUrl: "https://paystack.test/pay/saved",
+        accessCode: "saved",
+      },
+    });
+
+    const result = await service.initializePayment(3, 7);
+
+    // Re-sending a used reference would error, so we must not call Paystack again
+    expect(paystack.initializeTransaction).not.toHaveBeenCalled();
+    expect(paymentsRepository.create).not.toHaveBeenCalled();
+    expect(paymentsRepository.update).not.toHaveBeenCalled();
+    expect(result.authorizationUrl).toBe("https://paystack.test/pay/saved");
+    expect(result.reference).toBe("order_7_existing");
+  });
+
+  it("re-initializes with the same reference when there is no saved session yet", async () => {
+    ordersRepository.findOne.mockResolvedValue({
+      id: 7,
+      status: "pending",
+      total: 150000,
+      expiresAt: futureDate(),
+      user: { email: "ada@example.com" },
+      // Row exists (a prior initialize never completed) but no URL was saved
+      payment: {
+        id: 10,
+        reference: "order_7_existing",
+        status: "pending",
+        amount: 150000,
+        authorizationUrl: null,
+        accessCode: null,
+      },
     });
     paystack.initializeTransaction.mockResolvedValue({
       authorization_url: "https://paystack.test/pay/again",
@@ -211,17 +249,61 @@ describe("handleWebhook", () => {
       id: 99,
       paid_at: "2026-11-27T10:30:00Z",
     });
+    ordersRepository.updateMany.mockResolvedValue({ count: 1 }); // we claimed it
     paymentsRepository.update.mockResolvedValue({ id: 10 });
-    ordersRepository.update.mockResolvedValue({ id: 7 });
 
     await service.handleWebhook(body(), "sig");
 
-    expect(ordersRepository.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: "paid" } }),
+    // The order transition is guarded on status: pending so only one winner
+    expect(ordersRepository.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 7, status: "pending" },
+        data: { status: "paid" },
+      }),
       expect.anything(),
     );
     expect(cancelOrderExpiry).toHaveBeenCalledWith(7);
     expect(sendPaymentConfirmationEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not re-send the email when a concurrent webhook already claimed the order", async () => {
+    paystack.isValidSignature.mockReturnValue(true);
+    paymentsRepository.findOne.mockResolvedValue(withOrder());
+    paystack.verifyTransaction.mockResolvedValue({
+      status: "success",
+      amount: 150000,
+      id: 99,
+    });
+    // Our claim loses the race: 0 rows changed, and the order is already paid
+    ordersRepository.updateMany.mockResolvedValue({ count: 0 });
+    ordersRepository.findOne.mockResolvedValue({ status: "paid" });
+
+    await service.handleWebhook(body(), "sig");
+
+    expect(cancelOrderExpiry).not.toHaveBeenCalled();
+    expect(sendPaymentConfirmationEmail).not.toHaveBeenCalled();
+    expect(paystack.refundTransaction).not.toHaveBeenCalled();
+  });
+
+  it("refunds when the order was cancelled by expiry after the pre-check (claim loses)", async () => {
+    paystack.isValidSignature.mockReturnValue(true);
+    paymentsRepository.findOne.mockResolvedValue(withOrder()); // pending at read
+    paystack.verifyTransaction.mockResolvedValue({
+      status: "success",
+      amount: 150000,
+      id: 99,
+    });
+    // Expiry cancelled it between the pre-check and our claim
+    ordersRepository.updateMany.mockResolvedValue({ count: 0 });
+    ordersRepository.findOne.mockResolvedValue({ status: "cancelled" });
+    paystack.refundTransaction.mockResolvedValue({ status: "success" });
+    paymentsRepository.update.mockResolvedValue({ id: 10 });
+
+    await service.handleWebhook(body(), "sig");
+
+    expect(paystack.refundTransaction).toHaveBeenCalledWith("order_7_abc");
+    expect(sendPaymentConfirmationEmail).not.toHaveBeenCalled();
+    expect(sendPaymentRefundedEmail).toHaveBeenCalledTimes(1);
   });
 
   it("is idempotent: does nothing when the payment is already successful", async () => {
@@ -246,7 +328,8 @@ describe("handleWebhook", () => {
     expect(paystack.verifyTransaction).not.toHaveBeenCalled();
   });
 
-  it("does not mark paid when the verified amount does not match", async () => {
+  it("holds the payment and alerts an admin when the verified amount does not match", async () => {
+    process.env.ADMIN_ALERT_EMAIL = "ops@example.com";
     paystack.isValidSignature.mockReturnValue(true);
     paymentsRepository.findOne.mockResolvedValue(withOrder());
     paystack.verifyTransaction.mockResolvedValue({
@@ -258,13 +341,36 @@ describe("handleWebhook", () => {
 
     await service.handleWebhook(body(), "sig");
 
-    expect(ordersRepository.update).not.toHaveBeenCalled();
+    // Not fulfilled and not auto-refunded — held in `processing`
+    expect(ordersRepository.updateMany).not.toHaveBeenCalled();
+    expect(paystack.refundTransaction).not.toHaveBeenCalled();
     expect(sendPaymentConfirmationEmail).not.toHaveBeenCalled();
     expect(paymentsRepository.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ failureReason: expect.any(String) }),
+        data: expect.objectContaining({ status: "processing" }),
       }),
     );
+    // Ops is alerted with the amounts for a manual decision
+    expect(sendPaymentMismatchAlert).toHaveBeenCalledWith(
+      "ops@example.com",
+      expect.objectContaining({ orderId: 7, expected: 150000, paid: 500 }),
+    );
+  });
+
+  it("does not throw when a mismatch occurs and no admin email is configured", async () => {
+    delete process.env.ADMIN_ALERT_EMAIL;
+    paystack.isValidSignature.mockReturnValue(true);
+    paymentsRepository.findOne.mockResolvedValue(withOrder());
+    paystack.verifyTransaction.mockResolvedValue({
+      status: "success",
+      amount: 500,
+      id: 99,
+    });
+    paymentsRepository.update.mockResolvedValue({ id: 10 });
+
+    await service.handleWebhook(body(), "sig");
+
+    expect(sendPaymentMismatchAlert).not.toHaveBeenCalled();
   });
 
   it("refunds and emails the customer when the order already expired", async () => {
@@ -343,14 +449,17 @@ describe("verifyPayment", () => {
       amount: 150000,
       id: 99,
     });
+    ordersRepository.updateMany.mockResolvedValue({ count: 1 });
     paymentsRepository.update.mockResolvedValue({ id: 10 });
-    ordersRepository.update.mockResolvedValue({ id: 7 });
 
     const result = await service.verifyPayment(3, 7);
 
     expect(paystack.verifyTransaction).toHaveBeenCalledWith("order_7_abc");
-    expect(ordersRepository.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: "paid" } }),
+    expect(ordersRepository.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 7, status: "pending" },
+        data: { status: "paid" },
+      }),
       expect.anything(),
     );
     expect(result).toEqual({ id: 10, status: "success" });

@@ -23,6 +23,7 @@ jest.mock("../../shared/queue/emailQueue", () => ({
   sendPaymentConfirmationEmail: jest.fn(),
   sendPaymentRefundedEmail: jest.fn(),
   sendOrderExpiredEmail: jest.fn(),
+  sendPaymentMismatchAlert: jest.fn(),
 }));
 
 jest.mock("../../shared/queue/orderExpiryQueue", () => ({
@@ -39,6 +40,7 @@ jest.mock("./payments.repository", () => ({
 jest.mock("../orders/orders.repository", () => ({
   findOne: jest.fn(),
   update: jest.fn(),
+  updateMany: jest.fn(),
 }));
 
 const paymentsRepository = require("./payments.repository");
@@ -161,7 +163,7 @@ describe("POST /api/v1/payments/webhook", () => {
     mockPaystack();
     paymentsRepository.findOne.mockResolvedValue(paymentWithOrder);
     paymentsRepository.update.mockResolvedValue({ id: 10 });
-    ordersRepository.update.mockResolvedValue({ id: 7 });
+    ordersRepository.updateMany.mockResolvedValue({ count: 1 });
 
     const res = await request(app)
       .post("/api/v1/payments/webhook")
@@ -171,8 +173,11 @@ describe("POST /api/v1/payments/webhook", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ received: true });
-    expect(ordersRepository.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: "paid" } }),
+    expect(ordersRepository.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 7, status: "pending" },
+        data: { status: "paid" },
+      }),
       expect.anything(),
     );
     expect(cancelOrderExpiry).toHaveBeenCalledWith(7);

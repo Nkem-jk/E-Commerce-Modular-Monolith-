@@ -80,6 +80,10 @@ const sendOrderExpiredEmail = (user, order) =>
     orderId: order.id,
   });
 
+// Internal ops alert: a charge's amount didn't match the order; held for review
+const sendPaymentMismatchAlert = (adminEmail, data) =>
+  enqueueEmail("payment_mismatch", adminEmail, data);
+
 module.exports = {
   emailQueue,
   EMAIL_QUEUE,
@@ -89,4 +93,5 @@ module.exports = {
   sendPaymentConfirmationEmail,
   sendPaymentRefundedEmail,
   sendOrderExpiredEmail,
+  sendPaymentMismatchAlert,
 };
