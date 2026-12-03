@@ -12,7 +12,7 @@
  *       properties:
  *         type:
  *           type: string
- *           enum: [welcome, password_reset, order_confirmation]
+ *           enum: [welcome, password_reset, order_confirmation, payment_confirmation, payment_refunded, payment_mismatch, order_expired]
  *         to:
  *           type: string
  *           format: email

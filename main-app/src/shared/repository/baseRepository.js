@@ -50,6 +50,10 @@ function createRepository(modelName) {
     },
     
     deleteMany({ where }, tx) {
+      // Guard: an empty where would delete every row in the table
+      if (!where || Object.keys(where).length === 0){
+        throw new Error(`${modelName}.deleteMany: "where" is required`)
+      }
       return model(tx).deleteMany({ where }); // returns {count}
     },
   };

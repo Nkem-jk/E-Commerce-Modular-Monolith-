@@ -26,4 +26,14 @@ module.exports = {
       select: { productId: true, quantity: true },
     },
   },
+  // Enough to restore stock and notify the customer when an order is expired/cancelled
+  expiryInfo: {
+    id: true,
+    userId: true,
+    status: true,
+    total: true,
+    items: {
+      select: { productId: true, quantity: true },
+    },
+  },
 };
