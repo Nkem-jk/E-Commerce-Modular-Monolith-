@@ -4,6 +4,8 @@
   "private": true,
   "description": "E-commerce backend: main app, email service and background worker",
   "scripts": {
+    "check:redis": "node scripts/check-redis.js",
+    "predev": "node scripts/check-redis.js",
     "dev": "concurrently -n main,email,workers -c blue,green,magenta \"npm run dev --prefix main-app\" \"npm run dev --prefix email-service\" \"npm run dev --prefix workers\"",
     "install:all": "npm install && npm install --prefix main-app && npm install --prefix email-service && npm install --prefix workers",
     "test": "npm test --prefix main-app && npm test --prefix email-service && npm test --prefix workers",

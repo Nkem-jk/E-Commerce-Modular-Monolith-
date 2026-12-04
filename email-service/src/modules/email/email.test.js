@@ -50,6 +50,84 @@ describe("POST /api/v1/email/send", () => {
     expect(res.status).toBe(400);
   });
 
+  it("accepts a payment_confirmation email and renders its subject", async () => {
+    repo.findOne.mockResolvedValue(null);
+    repo.create.mockResolvedValue({ id: 5 });
+    resend.emails.send.mockResolvedValue({ data: { id: "re_5" }, error: null });
+    repo.update.mockResolvedValue({ id: 5, status: "sent" });
+
+    const res = await request(app)
+      .post(URL)
+      .set("x-api-key", "test-key")
+      .send({
+        type: "payment_confirmation",
+        to: "ada@example.com",
+        jobId: "pc1",
+        data: {
+          name: "Ada",
+          orderId: 7,
+          total: 150000,
+          reference: "order_7_abc",
+          items: [{ name: "Shoe", quantity: 2, price: 75000 }],
+        },
+      });
+
+    expect(res.status).toBe(200);
+    expect(resend.emails.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "ada@example.com",
+        subject: "Payment received for order #7",
+      }),
+      { idempotencyKey: "payment_confirmation/pc1" },
+    );
+  });
+
+  it("accepts a payment_mismatch ops alert and renders its subject", async () => {
+    repo.findOne.mockResolvedValue(null);
+    repo.create.mockResolvedValue({ id: 6 });
+    resend.emails.send.mockResolvedValue({ data: { id: "re_6" }, error: null });
+    repo.update.mockResolvedValue({ id: 6, status: "sent" });
+
+    const res = await request(app)
+      .post(URL)
+      .set("x-api-key", "test-key")
+      .send({
+        type: "payment_mismatch",
+        to: "ops@example.com",
+        jobId: "pm1",
+        data: {
+          orderId: 7,
+          reference: "order_7_abc",
+          expected: 150000,
+          paid: 500,
+          customerEmail: "ada@example.com",
+        },
+      });
+
+    expect(res.status).toBe(200);
+    expect(resend.emails.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "ops@example.com",
+        subject: "[action needed] Payment amount mismatch on order #7",
+      }),
+      { idempotencyKey: "payment_mismatch/pm1" },
+    );
+  });
+
+  it("rejects a payment_refunded email missing its reference", async () => {
+    const res = await request(app)
+      .post(URL)
+      .set("x-api-key", "test-key")
+      .send({
+        type: "payment_refunded",
+        to: "ada@example.com",
+        data: { name: "Ada", orderId: 7, amount: 150000 }, // no reference
+      });
+
+    expect(res.status).toBe(400);
+    expect(resend.emails.send).not.toHaveBeenCalled();
+  });
+
   it("sends the email and logs it", async () => {
     repo.findOne.mockResolvedValue(null);
     repo.create.mockResolvedValue({ id: 1 });

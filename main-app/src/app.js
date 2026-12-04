@@ -12,7 +12,14 @@ const app = express();
 
 app.use(helmet());
 app.use(cors());
-app.use(express.json());
+// Keep the raw body so the Paystack webhook can verify its HMAC signature
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 

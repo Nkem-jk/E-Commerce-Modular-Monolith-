@@ -4,7 +4,29 @@ const productsRepository = require("../products/products.repository");
 const ordersRepository = require("./orders.repository");
 const selects = require("./orders.selects");
 const AppError = require("../../shared/utils/AppError");
-const { sendOrderConfirmationEmail } = require("../../shared/queue/emailQueue");
+const { ORDER_STATUS } = require("../../shared/constants/statuses");
+const {
+  scheduleOrderExpiry,
+  cancelOrderExpiry,
+} = require("../../shared/queue/orderExpiryQueue");
+const { sendOrderExpiredEmail } = require("../../shared/queue/emailQueue");
+
+// How long stock is held for a pending order before it is auto-cancelled.
+const ORDER_HOLD_MS =
+  (Number(process.env.ORDER_HOLD_MINUTES) || 15) * 60 * 1000;
+
+async function restoreStock(items, tx) {
+  for (const item of items) {
+    await productsRepository.update(
+      {
+        where: { id: item.productId },
+        data: { stock: { increment: item.quantity } },
+        select: { id: true },
+      },
+      tx,
+    );
+  }
+}
 
 async function checkout(userId) {
   const order = await prisma.$transaction(async (tx) => {
@@ -43,6 +65,8 @@ async function checkout(userId) {
         data: {
           userId,
           total,
+          // Stock is held until this moment; after it, the order is auto-cancelled
+          expiresAt: new Date(Date.now() + ORDER_HOLD_MS),
           items: {
             create: cartItems.map((item) => ({
               productId: item.productId,
@@ -69,17 +93,14 @@ async function checkout(userId) {
 
     await cartRepository.deleteMany({ where: { userId } }, tx);
 
-    
     return order;
   });
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { name: true, email: true },
-  });
 
-  if (user)
-  sendOrderConfirmationEmail(user, order);
+  // Delayed job cancels the order and restores stock if it isn't paid in time.
+  // Never throws; the periodic sweep in the expiry worker is the safety net.
+  await scheduleOrderExpiry(order.id, ORDER_HOLD_MS);
 
+  // The confirmation email no longer goes out here: it is sent after payment.
   return order;
 }
 
@@ -103,7 +124,7 @@ async function getMyOrder(userId, orderId) {
 }
 
 async function cancelOrder(userId, orderId) {
-  return prisma.$transaction(async (tx) => {
+  const cancelled = await prisma.$transaction(async (tx) => {
     const order = await ordersRepository.findOne(
       {
         where: { id: orderId, userId },
@@ -114,30 +135,79 @@ async function cancelOrder(userId, orderId) {
 
     if (!order) throw new AppError("Order not found", 404);
 
-    if (order.status !== "pending") {
+    if (order.status !== ORDER_STATUS.PENDING) {
       throw new AppError("Only pending orders can be cancelled", 400);
     }
 
-    for (const item of order.items) {
-      await productsRepository.update(
-        {
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-          select: { id: true },
-        },
-        tx,
-      );
-    }
+    await restoreStock(order.items, tx);
 
     return ordersRepository.update(
       {
         where: { id: orderId },
-        data: { status: "cancelled" },
+        data: { status: ORDER_STATUS.CANCELLED },
         select: selects.order,
       },
       tx,
     );
   });
+
+  // The order is gone; the delayed expiry job would be a no-op, so drop it.
+  await cancelOrderExpiry(orderId);
+
+  return cancelled;
 }
 
-module.exports = { checkout, getMyOrders, getMyOrder, cancelOrder };
+/**
+ * System-initiated cancellation when the 15-minute hold lapses. No userId: this
+ * runs from the expiry worker, not a request. Only touches orders that are still
+ * pending, so a paid order is never reversed, and it is safe to run more than
+ * once (the delayed job and the periodic sweep can both fire for one order).
+ * Returns true only when this call is the one that cancelled the order.
+ */
+async function expireOrder(orderId) {
+  const result = await prisma.$transaction(async (tx) => {
+    const order = await ordersRepository.findOne(
+      {
+        where: { id: orderId },
+        select: selects.expiryInfo,
+      },
+      tx,
+    );
+
+    if (!order || order.status !== ORDER_STATUS.PENDING) {
+      return { cancelled: false, order };
+    }
+
+    await restoreStock(order.items, tx);
+
+    await ordersRepository.update(
+      {
+        where: { id: orderId },
+        data: { status: ORDER_STATUS.CANCELLED },
+        select: { id: true },
+      },
+      tx,
+    );
+
+    return { cancelled: true, order };
+  });
+
+  if (result.cancelled) {
+    const user = await prisma.user.findUnique({
+      where: { id: result.order.userId },
+      select: { name: true, email: true },
+    });
+
+    if (user) sendOrderExpiredEmail(user, result.order);
+  }
+
+  return result.cancelled;
+}
+
+module.exports = {
+  checkout,
+  getMyOrders,
+  getMyOrder,
+  cancelOrder,
+  expireOrder,
+};
