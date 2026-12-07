@@ -21,6 +21,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
+    "predev": "node ../scripts/check-redis.js",
     "dev": "nodemon --watch src src/server.js",
     "test": "jest --runInBand",
     "test:watch": "jest --watch --runInBand",

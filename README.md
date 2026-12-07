@@ -129,8 +129,9 @@ This keeps modules loosely coupled: they talk to each other through services, no
 ### Prerequisites
 
 - Node.js 20+
-- Redis (for the main-app background email queue)
+- Redis (for the background email queue and the order-expiry queue)
 - A [Resend](https://resend.com) API key (for the email service to actually deliver mail)
+- A [Paystack](https://paystack.com) test secret key (for payments) — and, to receive webhooks locally, a tunnel such as [ngrok](https://ngrok.com)
 
 ### Install everything
 
@@ -176,13 +177,47 @@ This starts, concurrently:
 
 To run a single piece, use its own `dev` script, e.g. `npm run dev --prefix workers`.
 
+> `npm run dev` runs a **Redis pre-flight check** first (`scripts/check-redis.js`) and refuses to start if Redis is unreachable, with OS-specific hints. It honours `REDIS_URL`, so it checks whatever instance you point at (local, Docker, WSL, or a managed `rediss://` URL). Bypass it with `SKIP_REDIS_CHECK=1`, or run it on its own with `npm run check:redis`.
+>
 > The worker needs Redis and a reachable `email-service`. It fails fast on startup if `REDIS_URL`, `EMAIL_SERVICE_URL`, or `INTERNAL_API_KEY` are missing.
+
+### Running locally, end to end
+
+The payment flow needs Redis up and a way for Paystack to reach your machine. A full local run:
+
+1. **Start Redis**, then confirm it answers:
+
+   ```bash
+   # WSL / Linux
+   sudo service redis-server start && redis-cli ping      # -> PONG
+   # macOS (Homebrew): brew services start redis
+   ```
+
+   > On **Windows**, Redis typically runs inside **WSL**, and `redis-cli` lives there too (it isn't a PowerShell command). A Windows Node app still reaches it at `redis://localhost:6379`. Start Redis in WSL **before** `npm run dev` — after a reboot it does not come back on its own.
+
+2. **Start the services** from the repo root (the Redis check runs first):
+
+   ```bash
+   npm run dev
+   ```
+
+3. **Expose the webhook** so Paystack can call it. `npm run dev` can't do this for you — your app is on `localhost`, which Paystack can't reach. Run a tunnel and register the URL in the Paystack dashboard (**Settings → API Keys & Webhooks**):
+
+   ```bash
+   ngrok http 5000        # use your main-app PORT
+   # Webhook URL: https://<subdomain>.ngrok-free.app/api/v1/payments/webhook
+   ```
+
+4. **Try it:** register/login → add to cart → checkout (order is `pending` with a 15-minute hold) → `POST /api/v1/payments/orders/:orderId/initialize` → open the returned `authorizationUrl` → pay with a [Paystack test card](https://paystack.com/docs/payments/test-payments/) (`4084 0840 8408 4081`). Paystack fires the webhook, the order flips to `paid`, and the payment-confirmation email is enqueued.
+
+> **No tunnel?** After paying, you can POST the `charge.success` event to the webhook yourself — the signature is just `HMAC-SHA512(rawBody, PAYSTACK_SECRET_KEY)`. The service still re-verifies the charge with Paystack before trusting it, so a forged body alone can't mark an order paid.
 
 ### Root npm scripts
 
 | Script                | What it does                                              |
 | --------------------- | --------------------------------------------------------- |
 | `npm run dev`         | Start **all three** (main-app, email-service, workers) with `concurrently` |
+| `npm run check:redis` | Verify Redis is reachable at `REDIS_URL` (runs automatically before `dev`) |
 | `npm run install:all` | Install the root dependencies and all three                |
 | `npm test`            | Run the Jest suites for all three                          |
 | `npm run lint`        | Lint main-app and email-service with ESLint                |
@@ -204,6 +239,10 @@ Each piece also keeps its own scripts — run them with `--prefix main-app` / `-
 | `JWT_SECRET`   | Secret for signing auth tokens                   |
 | `GROQ_API_KEY` | Optional — enables AI product descriptions        |
 | `GROQ_MODEL` | Optional — defaults to openai/gpt-oss-20b        |
+| `PAYSTACK_SECRET_KEY`   | Paystack secret key (use a test key locally)     |
+| `PAYSTACK_CALLBACK_URL` | Where Paystack redirects the customer after payment |
+| `ORDER_HOLD_MINUTES`    | Optional — minutes stock is held before auto-cancel (default `15`) |
+| `ADMIN_ALERT_EMAIL`     | Optional — ops inbox alerted when a paid amount doesn't match the order total |
 
 **email-service**
 
@@ -259,7 +298,7 @@ x-api-key: <INTERNAL_API_KEY>
 Content-Type: application/json
 
 {
-  "type": "welcome",            // welcome | password_reset | order_confirmation
+  "type": "welcome",            // welcome | password_reset | order_confirmation | payment_confirmation | payment_refunded | order_expired
   "to": "user@example.com",
   "jobId": "email:42",          // optional — makes the send idempotent
   "data": { "name": "Ada" }     // shape depends on `type` (validated per template)
@@ -273,6 +312,10 @@ Content-Type: application/json
 | `welcome`            | `{ name }`                                                            |
 | `password_reset`     | `{ name, resetUrl }`                                                  |
 | `order_confirmation` | `{ name, orderId, total, items: [{ name, quantity, price }] }` (kobo) |
+| `payment_confirmation` | `{ name, orderId, total, reference, items: [{ name, quantity, price }] }` (kobo) |
+| `payment_refunded`   | `{ name, orderId, amount, reference }` (kobo)                         |
+| `payment_mismatch`   | `{ orderId, reference, expected, paid, customerEmail }` (kobo) — internal ops alert |
+| `order_expired`      | `{ name, orderId }`                                                   |
 
 Responses are idempotent on `jobId`: if a job already succeeded, the service returns the existing log instead of sending again. If Resend fails, the row is marked `failed` and the endpoint signals whether a retry is worthwhile: a **502** for transient problems (network/timeout, rate limiting, or a Resend 5xx) that the caller can retry, or a **422** for permanent ones (invalid address, validation failure, bad payload or config) that a retry won't fix.
 
