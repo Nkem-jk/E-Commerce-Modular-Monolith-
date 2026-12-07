@@ -133,6 +133,40 @@ describe("expireOrder", () => {
 
     expect(cancelled).toBe(false);
   });
+
+  it("skips a pending order whose payment is held in processing (amount mismatch)", async () => {
+    ordersRepository.findOne.mockResolvedValue({
+      id: 7,
+      userId: 3,
+      status: "pending",
+      total: 150000,
+      items: [{ productId: 1, quantity: 2 }],
+      payment: { status: "processing" },
+    });
+
+    const cancelled = await service.expireOrder(7);
+
+    expect(cancelled).toBe(false);
+    expect(productsRepository.update).not.toHaveBeenCalled(); // stock not released
+    expect(ordersRepository.update).not.toHaveBeenCalled(); // order not cancelled
+    expect(sendOrderExpiredEmail).not.toHaveBeenCalled();
+  });
+
+  it("skips a pending order whose payment already succeeded", async () => {
+    ordersRepository.findOne.mockResolvedValue({
+      id: 7,
+      userId: 3,
+      status: "pending",
+      total: 150000,
+      items: [{ productId: 1, quantity: 2 }],
+      payment: { status: "success" },
+    });
+
+    const cancelled = await service.expireOrder(7);
+
+    expect(cancelled).toBe(false);
+    expect(ordersRepository.update).not.toHaveBeenCalled();
+  });
 });
 
 describe("cancelOrder", () => {

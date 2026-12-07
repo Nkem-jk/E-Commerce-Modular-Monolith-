@@ -213,6 +213,73 @@ describe("initializePayment", () => {
       expect.objectContaining({ reference: "order_7_existing" }),
     );
   });
+
+  // Double-click race: two requests both see no payment and both try to create.
+  const racingOrder = () => ({
+    id: 7,
+    status: "pending",
+    total: 150000,
+    expiresAt: futureDate(),
+    user: { email: "ada@example.com" },
+    payment: null, // our request sees none
+  });
+
+  it("on a create conflict, returns the winning request's live session", async () => {
+    ordersRepository.findOne.mockResolvedValue(racingOrder());
+    paymentsRepository.create.mockRejectedValue({ code: "P2002" });
+    // The row the winner created, already initialized
+    paymentsRepository.findOne.mockResolvedValue({
+      id: 10,
+      reference: "order_7_win",
+      status: "pending",
+      amount: 150000,
+      authorizationUrl: "https://paystack.test/pay/win",
+      accessCode: "win",
+    });
+
+    const result = await service.initializePayment(3, 7);
+
+    expect(paystack.initializeTransaction).not.toHaveBeenCalled();
+    expect(paymentsRepository.update).not.toHaveBeenCalled();
+    expect(result.authorizationUrl).toBe("https://paystack.test/pay/win");
+    expect(result.reference).toBe("order_7_win");
+  });
+
+  it("on a create conflict with no session yet, adopts the winner's reference", async () => {
+    ordersRepository.findOne.mockResolvedValue(racingOrder());
+    paymentsRepository.create.mockRejectedValue({ code: "P2002" });
+    paymentsRepository.findOne.mockResolvedValue({
+      id: 10,
+      reference: "order_7_win",
+      status: "pending",
+      amount: 150000,
+      authorizationUrl: null, // winner still mid-initialize
+      accessCode: null,
+    });
+    paystack.initializeTransaction.mockResolvedValue({
+      authorization_url: "https://paystack.test/pay/xyz",
+      access_code: "xyz",
+    });
+    paymentsRepository.update.mockResolvedValue({ id: 10 });
+
+    await service.initializePayment(3, 7);
+
+    // Uses the winner's reference, not the one this request generated
+    expect(paystack.initializeTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ reference: "order_7_win" }),
+    );
+    expect(paymentsRepository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { reference: "order_7_win" } }),
+    );
+  });
+
+  it("rethrows a non-P2002 create error", async () => {
+    ordersRepository.findOne.mockResolvedValue(racingOrder());
+    paymentsRepository.create.mockRejectedValue(new Error("db down"));
+
+    await expect(service.initializePayment(3, 7)).rejects.toThrow("db down");
+    expect(paystack.initializeTransaction).not.toHaveBeenCalled();
+  });
 });
 
 describe("handleWebhook", () => {
@@ -316,6 +383,19 @@ describe("handleWebhook", () => {
 
     expect(paystack.verifyTransaction).not.toHaveBeenCalled();
     expect(ordersRepository.update).not.toHaveBeenCalled();
+  });
+
+  it("does not re-verify or re-alert a payment already held in processing", async () => {
+    paystack.isValidSignature.mockReturnValue(true);
+    paymentsRepository.findOne.mockResolvedValue(
+      withOrder({ status: "processing" }), // held earlier for an amount mismatch
+    );
+
+    await service.handleWebhook(body(), "sig");
+
+    expect(paystack.verifyTransaction).not.toHaveBeenCalled();
+    expect(sendPaymentMismatchAlert).not.toHaveBeenCalled();
+    expect(paymentsRepository.update).not.toHaveBeenCalled();
   });
 
   it("ignores a reference that is not one of ours", async () => {

@@ -4,7 +4,7 @@ const productsRepository = require("../products/products.repository");
 const ordersRepository = require("./orders.repository");
 const selects = require("./orders.selects");
 const AppError = require("../../shared/utils/AppError");
-const { ORDER_STATUS } = require("../../shared/constants/statuses");
+const { ORDER_STATUS, PAYMENT_STATUS } = require("../../shared/constants/statuses");
 const {
   scheduleOrderExpiry,
   cancelOrderExpiry,
@@ -175,6 +175,17 @@ async function expireOrder(orderId) {
     );
 
     if (!order || order.status !== ORDER_STATUS.PENDING) {
+      return { cancelled: false, order };
+    }
+
+    // Money may already be with us: a successful charge, or one held for review
+    // (an amount mismatch sits in `processing`). Never cancel or release stock
+    // for those — leave them for payment to finalise or for ops to resolve.
+    if (
+      order.payment &&
+      (order.payment.status === PAYMENT_STATUS.PROCESSING ||
+        order.payment.status === PAYMENT_STATUS.SUCCESS)
+    ) {
       return { cancelled: false, order };
     }
 

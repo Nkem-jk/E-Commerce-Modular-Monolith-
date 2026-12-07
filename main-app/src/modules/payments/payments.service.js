@@ -22,6 +22,28 @@ function newReference(orderId) {
   return `order_${orderId}_${crypto.randomBytes(8).toString("hex")}`;
 }
 
+// Shape a payment row into the response initialize returns (selects.initialized).
+function paymentView(payment, orderId) {
+  return {
+    id: payment.id,
+    orderId,
+    reference: payment.reference,
+    amount: payment.amount,
+    status: payment.status,
+    authorizationUrl: payment.authorizationUrl,
+    accessCode: payment.accessCode,
+  };
+}
+
+// True when a payment already has a live, unpaid checkout session we can reuse.
+function hasLiveSession(payment) {
+  return Boolean(
+    payment &&
+      payment.status === PAYMENT_STATUS.PENDING &&
+      payment.authorizationUrl,
+  );
+}
+
 /**
  * Start (or resume) payment for a pending order. Returns the Paystack
  * authorization URL the customer is redirected to.
@@ -65,37 +87,51 @@ async function initializePayment(userId, orderId) {
   // Customer coming back to pay: if we already initialized a session, return the
   // saved URL. Re-sending a reference Paystack has already seen is rejected, so
   // calling initialize again would hand them an error instead of a payment page.
-  if (
-    order.payment &&
-    order.payment.status === PAYMENT_STATUS.PENDING &&
-    order.payment.authorizationUrl
-  ) {
-    return {
-      id: order.payment.id,
-      orderId,
-      reference: order.payment.reference,
-      amount: order.payment.amount,
-      status: order.payment.status,
-      authorizationUrl: order.payment.authorizationUrl,
-      accessCode: order.payment.accessCode,
-    };
+  if (hasLiveSession(order.payment)) {
+    return paymentView(order.payment, orderId);
   }
 
   // No live session yet. One payment row per order (orderId is unique); the
   // reference is stable, so a row whose initialize never completed is retried
   // with the same reference (Paystack has not seen it).
-  const reference = order.payment?.reference ?? newReference(orderId);
+  let reference = order.payment?.reference ?? newReference(orderId);
 
   if (!order.payment) {
-    await paymentsRepository.create({
-      data: {
-        orderId,
-        reference,
-        amount: order.total,
-        status: PAYMENT_STATUS.PENDING,
-      },
-      select: { id: true },
-    });
+    try {
+      await paymentsRepository.create({
+        data: {
+          orderId,
+          reference,
+          amount: order.total,
+          status: PAYMENT_STATUS.PENDING,
+        },
+        select: { id: true },
+      });
+    } catch (err) {
+      // Double-click race: a concurrent request created the row first and the
+      // unique orderId rejected ours. Adopt the row that won so both requests
+      // converge on one payment and the customer gets a single payment link.
+      if (err.code !== "P2002") throw err;
+
+      const existing = await paymentsRepository.findOne({
+        where: { orderId },
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          amount: true,
+          authorizationUrl: true,
+          accessCode: true,
+        },
+      });
+
+      // Winner already finished initializing — hand back its session as-is.
+      if (hasLiveSession(existing)) return paymentView(existing, orderId);
+
+      // Winner is still mid-initialize: continue with its reference, not ours,
+      // so the update below targets the row that actually exists.
+      if (existing) reference = existing.reference;
+    }
   }
 
   const transaction = await paystack.initializeTransaction({
@@ -153,10 +189,14 @@ async function finalizeSuccessfulCharge(reference) {
 
   if (!payment) return; // not a reference we issued
 
-  // Already finalised: nothing more to do (webhooks are delivered more than once)
+  // Nothing left for automation to do. SUCCESS/REFUNDED are finalised; PROCESSING
+  // means a previous charge was held for an amount mismatch and is awaiting manual
+  // resolution. Returning here keeps repeat webhooks and verify calls from
+  // re-verifying and re-alerting ops about the same held payment.
   if (
     payment.status === PAYMENT_STATUS.SUCCESS ||
-    payment.status === PAYMENT_STATUS.REFUNDED
+    payment.status === PAYMENT_STATUS.REFUNDED ||
+    payment.status === PAYMENT_STATUS.PROCESSING
   ) {
     return;
   }
