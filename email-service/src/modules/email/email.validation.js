@@ -8,6 +8,7 @@ const EMAIL_TYPES = [
   "payment_refunded",
   "payment_mismatch",
   "order_expired",
+  "admin_invite",
 ];
 
 const lineItems = Joi.array()
@@ -68,6 +69,12 @@ const paymentMismatchData = Joi.object({
   customerEmail: Joi.string().email().allow(null, ""),
 });
 
+const adminInviteData = Joi.object({
+  inviteUrl: Joi.string()
+    .uri({ scheme: ["http", "https"] })
+    .required(),
+});
+
 module.exports = {
   EMAIL_TYPES,
   send: {
@@ -87,6 +94,7 @@ module.exports = {
             { is: "payment_refunded", then: paymentRefundedData },
             { is: "payment_mismatch", then: paymentMismatchData },
             { is: "order_expired", then: orderExpiredData },
+            { is: "admin_invite", then: adminInviteData },
           ],
         })
         .required(),

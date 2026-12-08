@@ -6,4 +6,5 @@ module.exports = {
   payment_refunded: require('./paymentRefunded'),
   payment_mismatch: require('./paymentMismatch'),
   order_expired: require('./orderExpired'),
+  admin_invite: require('./adminInvite'),
 };

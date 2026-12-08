@@ -84,6 +84,10 @@ const sendOrderExpiredEmail = (user, order) =>
 const sendPaymentMismatchAlert = (adminEmail, data) =>
   enqueueEmail("payment_mismatch", adminEmail, data);
 
+// Sent when a super admin invites someone to become an admin
+const sendAdminInviteEmail = (email, inviteUrl) =>
+  enqueueEmail("admin_invite", email, { inviteUrl });
+
 module.exports = {
   emailQueue,
   EMAIL_QUEUE,
@@ -94,4 +98,5 @@ module.exports = {
   sendPaymentRefundedEmail,
   sendOrderExpiredEmail,
   sendPaymentMismatchAlert,
+  sendAdminInviteEmail,
 };
