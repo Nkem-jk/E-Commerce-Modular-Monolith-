@@ -27,7 +27,7 @@ jest.mock("../../shared/queue/emailQueue", () => ({
   sendOrderExpiredEmail: jest.fn(),
 }));
 
-// The expiry timer is faked, so no job is added to Redis. Its own tests are in orders.service.test.js
+// The expiry timer is faked, so no job is added to Redis
 jest.mock("../../shared/queue/orderExpiryQueue", () => ({
   scheduleOrderExpiry: jest.fn(),
   cancelOrderExpiry: jest.fn(),
@@ -37,6 +37,10 @@ const prisma = require("../../shared/config/db");
 const cartRepository = require("../cart/cart.repository");
 const productsRepository = require("../products/products.repository");
 const ordersRepository = require("./orders.repository");
+const {
+  scheduleOrderExpiry,
+  cancelOrderExpiry,
+} = require("../../shared/queue/orderExpiryQueue");
 const ordersService = require("./orders.service");
 
 beforeEach(() => {
@@ -103,6 +107,25 @@ describe("checkout", () => {
     expect(data.items.create).toEqual([
       { productId: 1, quantity: 2, price: 150000 },
     ]);
+  });
+
+  it("sets an expiry time and schedules the automatic cancel", async () => {
+    cartRepository.findMany.mockResolvedValue([
+      {
+        productId: 1,
+        quantity: 1,
+        product: { id: 1, name: "Solar Panel", price: 150000, stock: 5 },
+      },
+    ]);
+    ordersRepository.create.mockResolvedValue({ id: 10, total: 150000, items: [] });
+
+    await ordersService.checkout(7);
+
+    // The order is saved with an expiry time in the future
+    const { data } = ordersRepository.create.mock.calls[0][0];
+    expect(data.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    // The automatic cancel is scheduled for this order, so unpaid stock is released
+    expect(scheduleOrderExpiry).toHaveBeenCalledWith(10, expect.any(Number));
   });
 
   it("refuses to check out when the cart is empty", async () => {
@@ -198,6 +221,20 @@ describe("cancelOrder", () => {
       }),
       expect.anything(),
     );
+  });
+
+  it("removes the scheduled automatic cancel after cancelling", async () => {
+    ordersRepository.findOne.mockResolvedValue({
+      id: 10,
+      status: "pending",
+      items: [{ productId: 1, quantity: 2 }],
+    });
+    ordersRepository.update.mockResolvedValue({ id: 10, status: "cancelled" });
+
+    await ordersService.cancelOrder(7, 10);
+
+    // The timer is no longer needed, so it is removed
+    expect(cancelOrderExpiry).toHaveBeenCalledWith(10);
   });
 
   it("refuses to cancel an order that is already paid", async () => {

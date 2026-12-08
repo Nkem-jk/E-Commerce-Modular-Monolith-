@@ -81,6 +81,22 @@ describe("addToCart", () => {
     expect(cartRepository.create).not.toHaveBeenCalled(); // Asking for 5 when only 2 are left is refused with a 400
   });
 
+  it("refuses when the quantity already in the cart plus the new one is more than the stock", async () => {
+    cartRepository.findOne.mockResolvedValue({ quantity: 2 });
+    productsRepository.findOne.mockResolvedValue({ id: 1, stock: 5 });
+
+    const error = await cartService
+      .addToCart(7, { productId: 1, quantity: 4 })
+      .catch((err) => err);
+
+    // 2 already in the cart + 4 more = 6, but only 5 are in stock
+    expect(error.statusCode).toBe(400);
+    expect(error.message).toBe("Only 5 left in stock");
+    // Nothing is saved, the cart keeps its old quantity
+    expect(cartRepository.update).not.toHaveBeenCalled();
+    expect(cartRepository.create).not.toHaveBeenCalled();
+  });
+
   it("throws 404 when the product does not exist", async () => {
     cartRepository.findOne.mockResolvedValue(null);
     productsRepository.findOne.mockResolvedValue(null);
@@ -108,6 +124,18 @@ describe("updateQuantity", () => {
         where: { userId_productId: { userId: 7, productId: 1 } },
         data: { quantity: 4 },
       }),
+    );
+  });
+
+  it("allows a quantity that is exactly the stock", async () => {
+    productsRepository.findOne.mockResolvedValue({ id: 1, stock: 4 });
+    cartRepository.update.mockResolvedValue({ productId: 1, quantity: 4 });
+
+    await cartService.updateQuantity(7, 1, 4);
+
+    // Asking for exactly what is in stock is allowed, so the quantity is saved
+    expect(cartRepository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { quantity: 4 } }),
     );
   });
 

@@ -51,7 +51,7 @@ describe("getProduct", () => {
 
     // An ID that does not exist gives a 404
     expect(error.statusCode).toBe(404);
-    expect(error.message).toBe("Product not found");// An ID that does not exist gives a 404
+    expect(error.message).toBe("Product not found");
   });
 });
 
@@ -130,8 +130,9 @@ describe("removeProduct", () => {
 
     await productsService.removeProduct(1);
 
+    // The product with ID 1 is deleted
     expect(productsRepository.delete).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 1 } }),// The product with ID 1 is deleted
+      expect.objectContaining({ where: { id: 1 } }),
     );
   });
 
