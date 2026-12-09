@@ -11,6 +11,6 @@ router.post('/login', validate(schemas.login), controller.login);
 
 router.post('/forgot-password', validate(schemas.forgotPassword), controller.forgotPassword);
 
-router.post('/reset-password', validate(schemas.resetPassword), controller.forgotPassword);
+router.post('/reset-password', validate(schemas.resetPassword), controller.resetPassword);
 
 module.exports = router;
