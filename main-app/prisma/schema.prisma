@@ -103,3 +103,13 @@ model Role{
   name        String  @id
   user        User[]
 }
+
+model AdminInvite {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  roleName    String   @default("admin")
+  tokenHash   String   @unique // hash of the token in the email, never the token itself
+  expiresAt   DateTime
+  invitedById Int
+  createdAt   DateTime @default(now())
+}
