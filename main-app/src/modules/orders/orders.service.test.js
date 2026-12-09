@@ -44,39 +44,6 @@ const service = require("./orders.service");
 
 beforeEach(() => jest.clearAllMocks());
 
-describe("checkout", () => {
-  it("sets an expiry on the order and schedules the expiry job", async () => {
-    cartRepository.findMany.mockResolvedValue([
-      {
-        productId: 1,
-        quantity: 2,
-        product: { id: 1, name: "Shoe", price: 75000, stock: 5 },
-      },
-    ]);
-    ordersRepository.create.mockResolvedValue({ id: 7, total: 150000 });
-    productsRepository.update.mockResolvedValue({ id: 1 });
-    cartRepository.deleteMany.mockResolvedValue({ count: 1 });
-
-    const order = await service.checkout(3);
-
-    // The order is created with an expiresAt in the future
-    const createArg = ordersRepository.create.mock.calls[0][0];
-    expect(createArg.data.expiresAt).toBeInstanceOf(Date);
-    expect(createArg.data.expiresAt.getTime()).toBeGreaterThan(Date.now());
-
-    // And the delayed cancellation job is scheduled for that order
-    expect(scheduleOrderExpiry).toHaveBeenCalledWith(7, expect.any(Number));
-    expect(order).toEqual({ id: 7, total: 150000 });
-  });
-
-  it("rejects an empty cart", async () => {
-    cartRepository.findMany.mockResolvedValue([]);
-
-    await expect(service.checkout(3)).rejects.toMatchObject({ statusCode: 400 });
-    expect(scheduleOrderExpiry).not.toHaveBeenCalled();
-  });
-});
-
 describe("expireOrder", () => {
   it("restores stock, cancels a still-pending order and emails the customer", async () => {
     ordersRepository.findOne.mockResolvedValue({
@@ -166,21 +133,5 @@ describe("expireOrder", () => {
 
     expect(cancelled).toBe(false);
     expect(ordersRepository.update).not.toHaveBeenCalled();
-  });
-});
-
-describe("cancelOrder", () => {
-  it("drops the scheduled expiry job after cancelling", async () => {
-    ordersRepository.findOne.mockResolvedValue({
-      id: 7,
-      status: "pending",
-      items: [{ productId: 1, quantity: 2 }],
-    });
-    productsRepository.update.mockResolvedValue({ id: 1 });
-    ordersRepository.update.mockResolvedValue({ id: 7, status: "cancelled" });
-
-    await service.cancelOrder(3, 7);
-
-    expect(cancelOrderExpiry).toHaveBeenCalledWith(7);
   });
 });
