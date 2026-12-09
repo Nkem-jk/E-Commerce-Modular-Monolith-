@@ -117,6 +117,7 @@ This keeps modules loosely coupled: they talk to each other through services, no
 - **Product** – catalog item; description auto-generated via Groq when omitted
 - **CartItem** – a user's cart line (unique per user + product)
 - **Order** / **OrderItem** – placed orders; item price is frozen at purchase time
+- **AdminInvite** – a pending admin invitation: email, hashed token, 48-hour expiry
 
 **email-service** — [`email-service/prisma/schema.prisma`](email-service/prisma/schema.prisma):
 
@@ -243,6 +244,7 @@ Each piece also keeps its own scripts — run them with `--prefix main-app` / `-
 | `PAYSTACK_CALLBACK_URL` | Where Paystack redirects the customer after payment |
 | `ORDER_HOLD_MINUTES`    | Optional — minutes stock is held before auto-cancel (default `15`) |
 | `ADMIN_ALERT_EMAIL`     | Optional — ops inbox alerted when a paid amount doesn't match the order total |
+| `CLIENT_URL` | Frontend base URL, used in the reset-password and admin invite links |
 
 **email-service**
 
