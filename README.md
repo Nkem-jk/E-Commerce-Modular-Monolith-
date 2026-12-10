@@ -25,6 +25,7 @@ The repository root has a package.json with scripts that install, run, and test 
 | Validation      | Joi                                      | Joi                                 | —                                    |
 | Auth            | JWT (`jsonwebtoken`) + `bcryptjs`        | Internal API key (`x-api-key`)      | Sends `x-api-key` to email-service   |
 | Background jobs | BullMQ + Redis (`ioredis`) — enqueues    | —                                   | BullMQ + Redis (`ioredis`) — consumes |
+| Queue dashboard | Bull-Board at `/admin/queues` (Basic Auth) | —                                 | —                                    |
 | Email           | — (enqueues jobs)                        | Resend                              | — (calls email-service over HTTP)    |
 | AI              | Groq SDK (product descriptions)          | —                                   | —                                    |
 | Security        | Helmet, CORS                             | Helmet                              | —                                    |
@@ -58,9 +59,9 @@ E-Commerce-Modular-Monolith-/
 │       │       └── *.selects.js      # Reusable Prisma field selections
 │       └── shared/               # Cross-cutting infrastructure
 │           ├── config/           # db (Prisma), redis, swagger
-│           ├── middlewares/      # auth, validate, errorHandler, notFound
+│           ├── middlewares/      # auth, basicAuth, validate, errorHandler, notFound
 │           ├── integrations/     # groq (AI descriptions)
-│           ├── queue/            # emailQueue (BullMQ)
+│           ├── queue/            # emailQueue, orderExpiryQueue, bullBoard (BullMQ + dashboard)
 │           ├── repository/       # baseRepository (shared CRUD)
 │           └── utils/            # AppError, tokens
 │
@@ -245,6 +246,8 @@ Each piece also keeps its own scripts — run them with `--prefix main-app` / `-
 | `ORDER_HOLD_MINUTES`    | Optional — minutes stock is held before auto-cancel (default `15`) |
 | `ADMIN_ALERT_EMAIL`     | Optional — ops inbox alerted when a paid amount doesn't match the order total |
 | `CLIENT_URL` | Frontend base URL, used in the reset-password and admin invite links |
+| `BULL_BOARD_USER`     | Username for the Bull-Board queue dashboard — both this and the password must be set to enable it |
+| `BULL_BOARD_PASSWORD` | Password for the Bull-Board queue dashboard |
 
 **email-service**
 
@@ -334,6 +337,20 @@ You can send requests straight from the page. For main-app's protected routes, c
 
 > Adjust the ports if you changed `PORT` in the relevant `.env`.
 
+## Queue Dashboard (Bull-Board)
+
+main-app mounts [Bull-Board](https://github.com/felixmosh/bull-board) at **`http://localhost:5000/admin/queues`** for inspecting the BullMQ queues — the `email` queue (enqueued here, drained by the worker) and the `order-expiry` queue. From the dashboard you can watch jobs move through waiting/active/completed/failed, read a failed job's payload and stack trace, and retry or remove jobs.
+
+The dashboard is protected with **HTTP Basic Auth**. It only mounts when both `BULL_BOARD_USER` and `BULL_BOARD_PASSWORD` are set in `main-app/.env`; if either is missing, the route is disabled (it fails closed) and a warning is logged on startup. When enabled, your browser prompts for those credentials on first visit.
+
+```ini
+# main-app/.env
+BULL_BOARD_USER=ops
+BULL_BOARD_PASSWORD=choose-a-strong-secret
+```
+
+> The `email` queue shows jobs produced by main-app even though the separate `workers` service is what consumes them — both sides talk to the same Redis queue, so the dashboard reflects the full picture.
+
 ## Design Notes
 
 - **Resilient background work** – in main-app, email jobs are enqueued, never sent inline. If Redis is down, user actions still succeed and the failure is logged (see [`emailQueue.js`](main-app/src/shared/queue/emailQueue.js)). Jobs retry up to 5 times with exponential backoff.
@@ -342,6 +359,7 @@ You can send requests straight from the page. For main-app's protected routes, c
 - **Idempotent email delivery** – the worker passes each BullMQ job id to the email service, which keys the send on it and passes an idempotency key to Resend, so a retried job is designed to avoid sending the same email twice. Every attempt is recorded in `EmailLog`.
 - **Service isolation** – the email service is reachable only with the shared `INTERNAL_API_KEY`, compared in constant time to avoid timing attacks (see [`apiKey.js`](email-service/src/shared/middlewares/apiKey.js)).
 - **Graceful degradation** – AI description generation returns `null` instead of throwing when Groq is unavailable, so product creation never fails because of it.
+- **Queue observability** – main-app exposes a [Bull-Board](https://github.com/felixmosh/bull-board) dashboard at `/admin/queues` to inspect, retry, and remove jobs across the `email` and `order-expiry` queues. It sits behind HTTP Basic Auth (constant-time credential compare, see [`basicAuth.js`](main-app/src/shared/middlewares/basicAuth.js)) and only mounts when both `BULL_BOARD_USER` and `BULL_BOARD_PASSWORD` are set, so it fails closed.
 - **Graceful shutdown** – on `SIGTERM`/`SIGINT`, main-app drains the queue and closes Redis and Prisma connections cleanly. The worker does the same: it stops taking new jobs, lets in-progress jobs finish, then closes its Redis connection before exiting.
 
 ## Authors
