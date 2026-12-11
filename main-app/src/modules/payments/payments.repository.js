@@ -1,3 +1,3 @@
-const createRepository = require("../../shared/repository/baseRepository");
+import createRepository from "../../shared/repository/baseRepository.js";
 
-module.exports = createRepository("payment");
+export default createRepository("payment");

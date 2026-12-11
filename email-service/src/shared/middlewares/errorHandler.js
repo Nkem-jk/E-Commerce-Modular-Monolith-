@@ -1,4 +1,4 @@
-const AppError = require("../utils/AppError");
+import AppError from "../utils/AppError.js";
 
 function prismaToAppError(error) {
   switch (error.code) {
@@ -50,4 +50,4 @@ function errorHandler(err, req, res, _next) {
 }
 
 
-module.exports = errorHandler;
+export default errorHandler;

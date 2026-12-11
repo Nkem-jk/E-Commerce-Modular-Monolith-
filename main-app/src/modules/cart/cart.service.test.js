@@ -1,24 +1,27 @@
 // Unit tests for the cart: viewing, adding, changing quantity and removing items.
 // The database is faked, so each test decides what the database returns.
 
-jest.mock("./cart.repository", () => ({
-  findOne: jest.fn(),
-  findMany: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
-  delete: jest.fn(),
-}));
+import { vi, describe, it, expect, beforeEach } from "vitest";
 
-jest.mock("../products/products.repository", () => ({
-  findOne: jest.fn(),
-}));
 
-const cartRepository = require("./cart.repository");
-const productsRepository = require("../products/products.repository");
-const cartService = require("./cart.service");
+vi.mock("./cart.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  findMany: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  delete: vi.fn(),
+} }));
+
+vi.mock("../products/products.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+} }));
+
+import cartRepository from "./cart.repository.js";
+import productsRepository from "../products/products.repository.js";
+import * as cartService from "./cart.service.js";
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe("getCart", () => {

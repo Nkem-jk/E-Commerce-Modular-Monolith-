@@ -1,20 +1,20 @@
-const crypto = require("crypto");
-const prisma = require("../../shared/config/db");
-const paymentsRepository = require("./payments.repository");
-const ordersRepository = require("../orders/orders.repository");
-const selects = require("./payments.selects");
-const AppError = require("../../shared/utils/AppError");
-const paystack = require("../../shared/integrations/paystack");
-const {
+import crypto from "crypto";
+import prisma from "../../shared/config/db.js";
+import paymentsRepository from "./payments.repository.js";
+import ordersRepository from "../orders/orders.repository.js";
+import * as selects from "./payments.selects.js";
+import AppError from "../../shared/utils/AppError.js";
+import * as paystack from "../../shared/integrations/paystack.js";
+import {
   ORDER_STATUS,
   PAYMENT_STATUS,
-} = require("../../shared/constants/statuses");
-const { cancelOrderExpiry } = require("../../shared/queue/orderExpiryQueue");
-const {
+} from "../../shared/constants/statuses.js";
+import { cancelOrderExpiry } from "../../shared/queue/orderExpiryQueue.js";
+import {
   sendPaymentConfirmationEmail,
   sendPaymentRefundedEmail,
   sendPaymentMismatchAlert,
-} = require("../../shared/queue/emailQueue");
+} from "../../shared/queue/emailQueue.js";
 
 // A per-order reference Paystack can echo back to us on the webhook. Kept stable
 // across retries so a customer can reopen the same checkout page and still pay.
@@ -389,9 +389,4 @@ async function verifyPayment(userId, orderId) {
   return getPaymentForOrder(userId, orderId);
 }
 
-module.exports = {
-  initializePayment,
-  handleWebhook,
-  getPaymentForOrder,
-  verifyPayment,
-};
+export { initializePayment, handleWebhook, getPaymentForOrder, verifyPayment };

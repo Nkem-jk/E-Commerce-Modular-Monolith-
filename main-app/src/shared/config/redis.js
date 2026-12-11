@@ -1,4 +1,4 @@
-const IORedis = require('ioredis');
+import IORedis from "ioredis";
 
 const connection  = new IORedis(process.env.REDIS_URL, {
   // Producer side: fail fast when Redis is down instead of hanging the HTTP request
@@ -8,4 +8,4 @@ const connection  = new IORedis(process.env.REDIS_URL, {
 connection.on('connect', () => console.log('[redis] connected'));
 connection.on('error', (err) => console.error('[redis] error:', err.message));
 
-module.exports = connection;
+export default connection;

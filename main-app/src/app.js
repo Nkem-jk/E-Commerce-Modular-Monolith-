@@ -1,14 +1,15 @@
-const swaggerUi = require('swagger-ui-express');
-const swaggerSpec = require('./shared/config/swagger');
+import v1Module from "./routes/v1.js";
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./shared/config/swagger.js";
 
-const express = require('express');
-const helmet = require('helmet');
-const basicAuth = require('./shared/middlewares/basicAuth');
-const { createBullBoardRouter, BULL_BOARD_PATH } = require('./shared/queue/bullBoard');
-const cors = require('cors');
-const morgan = require('morgan');
-const notFound = require('./shared/middlewares/notFound');
-const errorHandler = require('./shared/middlewares/errorHandler');
+import express from "express";
+import helmet from "helmet";
+import basicAuth from "./shared/middlewares/basicAuth.js";
+import { createBullBoardRouter, BULL_BOARD_PATH } from "./shared/queue/bullBoard.js";
+import cors from "cors";
+import morgan from "morgan";
+import notFound from "./shared/middlewares/notFound.js";
+import errorHandler from "./shared/middlewares/errorHandler.js";
 
 const app = express();
 
@@ -51,10 +52,10 @@ if (bullBoardUser && bullBoardPassword) {
   );
 }
 
-app.use('/api/v1', require('./routes/v1'));
+app.use('/api/v1', v1Module);
 
 app.use(notFound);
 
 app.use(errorHandler);
 
-module.exports = app;
+export default app;

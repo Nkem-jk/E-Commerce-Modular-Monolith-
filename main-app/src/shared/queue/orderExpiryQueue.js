@@ -1,5 +1,5 @@
-const { Queue } = require("bullmq");
-const connection = require("../config/redis");
+import { Queue } from "bullmq";
+import connection from "../config/redis.js";
 
 const ORDER_EXPIRY_QUEUE = "order-expiry";
 
@@ -45,4 +45,4 @@ async function cancelOrderExpiry(orderId) {
   }
 }
 
-module.exports = { orderExpiryQueue, ORDER_EXPIRY_QUEUE, scheduleOrderExpiry, cancelOrderExpiry}
+export { orderExpiryQueue, ORDER_EXPIRY_QUEUE, scheduleOrderExpiry, cancelOrderExpiry };

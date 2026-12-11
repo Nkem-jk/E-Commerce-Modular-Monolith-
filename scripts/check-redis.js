@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { fileURLToPath as __fileURLToPath } from "node:url";
+import { dirname as __dirnameOf } from "node:path";
 /*
  * Pre-flight check: is Redis reachable before we start the services?
  *
@@ -15,11 +17,12 @@
  * Skip it with SKIP_REDIS_CHECK=1 (e.g. a firewalled cloud Redis that blocks
  * this probe but the app can still reach).
  */
-const net = require("net");
-const tls = require("tls");
-const fs = require("fs");
-const path = require("path");
-const os = require("os");
+import net from "net";
+import tls from "tls";
+import fs from "fs";
+import path from "path";
+import os from "os";
+const __dirname = __dirnameOf(__fileURLToPath(import.meta.url));
 
 if (process.env.SKIP_REDIS_CHECK) {
   console.log("[check-redis] SKIP_REDIS_CHECK set — skipping Redis check");

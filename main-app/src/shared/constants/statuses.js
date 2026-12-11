@@ -13,4 +13,4 @@ const PAYMENT_STATUS = {
   REFUND_FAILED: "refund_failed",
 };
 
-module.exports = { ORDER_STATUS, PAYMENT_STATUS };
+export { ORDER_STATUS, PAYMENT_STATUS };

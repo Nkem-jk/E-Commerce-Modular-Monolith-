@@ -1,6 +1,6 @@
-const { Queue } = require("bullmq");
-const connection = require("../config/redis");
-const { randomUUID } = require('crypto');
+import { Queue } from "bullmq";
+import connection from "../config/redis.js";
+import { randomUUID } from "crypto";
 
 const EMAIL_QUEUE = "email"; // the worker must use this exact name
 
@@ -88,15 +88,4 @@ const sendPaymentMismatchAlert = (adminEmail, data) =>
 const sendAdminInviteEmail = (email, inviteUrl) =>
   enqueueEmail("admin_invite", email, { inviteUrl });
 
-module.exports = {
-  emailQueue,
-  EMAIL_QUEUE,
-  sendWelcomeEmail,
-  sendPasswordResetEmail,
-  sendOrderConfirmationEmail,
-  sendPaymentConfirmationEmail,
-  sendPaymentRefundedEmail,
-  sendOrderExpiredEmail,
-  sendPaymentMismatchAlert,
-  sendAdminInviteEmail,
-};
+export { emailQueue, EMAIL_QUEUE, sendWelcomeEmail, sendPasswordResetEmail, sendOrderConfirmationEmail, sendPaymentConfirmationEmail, sendPaymentRefundedEmail, sendOrderExpiredEmail, sendPaymentMismatchAlert, sendAdminInviteEmail };

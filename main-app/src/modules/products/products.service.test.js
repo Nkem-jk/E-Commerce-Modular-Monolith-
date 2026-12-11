@@ -1,24 +1,27 @@
 // Unit tests for the products: listing, viewing, adding, editing, deleting and stock checks.
 // The database and the AI description helper are faked, so no real service is called.
 
-jest.mock("./products.repository", () => ({
-  findOne: jest.fn(),
-  findMany: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
-  delete: jest.fn(),
+import { vi, describe, it, expect, beforeEach } from "vitest";
+
+
+vi.mock("./products.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  findMany: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  delete: vi.fn(),
+} }));
+
+vi.mock("../../shared/integrations/groq.js", () => ({
+  generateProductDescription: vi.fn(),
 }));
 
-jest.mock("../../shared/integrations/groq", () => ({
-  generateProductDescription: jest.fn(),
-}));
-
-const productsRepository = require("./products.repository");
-const { generateProductDescription } = require("../../shared/integrations/groq");
-const productsService = require("./products.service");
+import productsRepository from "./products.repository.js";
+import { generateProductDescription } from "../../shared/integrations/groq.js";
+import * as productsService from "./products.service.js";
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe("getAllProducts", () => {

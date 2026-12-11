@@ -3,60 +3,70 @@
 // genuinely exercised). Only the network (fetch), the database repositories and
 // the Redis-backed queues are mocked.
 
-const crypto = require("crypto");
-const request = require("supertest");
-const jwt = require("jsonwebtoken");
+import { vi, describe, it, expect, beforeEach } from "vitest";
 
-process.env.JWT_SECRET = "test-secret";
-process.env.PAYSTACK_SECRET_KEY = "sk_test_123";
-process.env.PAYSTACK_CALLBACK_URL = "https://shop.test/paid";
+// Imports run before normal code, so the env vars are set inside vi.hoisted
+vi.hoisted(() => {
+  process.env.JWT_SECRET = "test-secret";
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_123";
+  process.env.PAYSTACK_CALLBACK_URL = "https://shop.test/paid";
+});
 
-jest.mock("../../shared/config/db", () => ({
-  $transaction: jest.fn((cb) => cb({})),
-  user: { findUnique: jest.fn() },
+
+import crypto from "crypto";
+import request from "supertest";
+import jwt from "jsonwebtoken";
+
+
+
+
+
+vi.mock("../../shared/config/db.js", () => ({ default: {
+  $transaction: vi.fn((cb) => cb({})),
+  user: { findUnique: vi.fn() },
+} }));
+
+vi.mock("../../shared/queue/emailQueue.js", () => ({
+  sendWelcomeEmail: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+  sendOrderConfirmationEmail: vi.fn(),
+  sendPaymentConfirmationEmail: vi.fn(),
+  sendPaymentRefundedEmail: vi.fn(),
+  sendOrderExpiredEmail: vi.fn(),
+  sendPaymentMismatchAlert: vi.fn(),
 }));
 
-jest.mock("../../shared/queue/emailQueue", () => ({
-  sendWelcomeEmail: jest.fn(),
-  sendPasswordResetEmail: jest.fn(),
-  sendOrderConfirmationEmail: jest.fn(),
-  sendPaymentConfirmationEmail: jest.fn(),
-  sendPaymentRefundedEmail: jest.fn(),
-  sendOrderExpiredEmail: jest.fn(),
-  sendPaymentMismatchAlert: jest.fn(),
+vi.mock("../../shared/queue/orderExpiryQueue.js", () => ({
+  scheduleOrderExpiry: vi.fn(),
+  cancelOrderExpiry: vi.fn(),
 }));
 
-jest.mock("../../shared/queue/orderExpiryQueue", () => ({
-  scheduleOrderExpiry: jest.fn(),
-  cancelOrderExpiry: jest.fn(),
-}));
+vi.mock("./payments.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+} }));
 
-jest.mock("./payments.repository", () => ({
-  findOne: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
-}));
+vi.mock("../orders/orders.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  update: vi.fn(),
+  updateMany: vi.fn(),
+} }));
 
-jest.mock("../orders/orders.repository", () => ({
-  findOne: jest.fn(),
-  update: jest.fn(),
-  updateMany: jest.fn(),
-}));
-
-const paymentsRepository = require("./payments.repository");
-const ordersRepository = require("../orders/orders.repository");
-const { cancelOrderExpiry } = require("../../shared/queue/orderExpiryQueue");
-const {
+import paymentsRepository from "./payments.repository.js";
+import ordersRepository from "../orders/orders.repository.js";
+import { cancelOrderExpiry } from "../../shared/queue/orderExpiryQueue.js";
+import {
   sendPaymentConfirmationEmail,
-} = require("../../shared/queue/emailQueue");
-const app = require("../../app");
+} from "../../shared/queue/emailQueue.js";
+import app from "../../app.js";
 
 const token = jwt.sign({ id: 3 }, process.env.JWT_SECRET);
 const auth = `Bearer ${token}`;
 
 // Route fetch calls to the right Paystack-shaped response
 function mockPaystack({ verify } = {}) {
-  global.fetch = jest.fn(async (url) => {
+  global.fetch = vi.fn(async (url) => {
     const ok = (data) => ({ ok: true, status: 200, json: async () => ({ status: true, data }) });
 
     if (url.includes("/transaction/initialize")) {
@@ -78,7 +88,7 @@ const sign = (raw) =>
     .update(raw)
     .digest("hex");
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 describe("POST /api/v1/payments/orders/:orderId/initialize", () => {
   it("requires authentication", async () => {

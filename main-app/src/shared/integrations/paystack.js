@@ -1,5 +1,5 @@
-const crypto = require("crypto");
-const AppError = require("../utils/AppError");
+import crypto from "crypto";
+import AppError from "../utils/AppError.js";
 
 const BASE_URL = "https://api.paystack.co";
 
@@ -77,9 +77,4 @@ function isValidSignature(rawBody, signature) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-module.exports = {
-  initializeTransaction,
-  verifyTransaction,
-  refundTransaction,
-  isValidSignature,
-};
+export { initializeTransaction, verifyTransaction, refundTransaction, isValidSignature };

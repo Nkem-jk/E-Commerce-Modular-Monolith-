@@ -1,8 +1,8 @@
-const { Router } = require("express");
-const { authenticate, authorize } = require("../../shared/middlewares/auth");
-const validate = require("../../shared/middlewares/validate");
-const controller = require("./admin.controller");
-const schemas = require("./admin.validation");
+import { Router } from "express";
+import { authenticate, authorize } from "../../shared/middlewares/auth.js";
+import validate from "../../shared/middlewares/validate.js";
+import * as controller from "./admin.controller.js";
+import schemas from "./admin.validation.js";
 
 const router = Router();
 
@@ -12,4 +12,4 @@ router.post("/invites/accept", validate(schemas.acceptInvite), controller.accept
 
 router.get("/orders", authenticate, authorize("orders:read"), validate(schemas.listOrders), controller.getAllOrders);
 
-module.exports = router;
+export default router;

@@ -1,6 +1,6 @@
-const esc = require('./escape');
+import esc from "./escape.js";
 
-module.exports = ({ name, resetUrl }) => ({
+export default ({ name, resetUrl }) => ({
   subject: 'Reset your password',
   html: `
     <p>Hi ${esc(name)},</p>

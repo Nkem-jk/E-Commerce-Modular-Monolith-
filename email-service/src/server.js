@@ -1,7 +1,7 @@
-require('dotenv').config();
+import "dotenv/config";
 
-const app = require('./app');
-const prisma = require('./shared/config/db');
+import app from "./app.js";
+import prisma from "./shared/config/db.js";
 
 const PORT = process.env.PORT || 5001;
 const server = app.listen(PORT, () => console.log(`Email service running on port ${PORT}`));

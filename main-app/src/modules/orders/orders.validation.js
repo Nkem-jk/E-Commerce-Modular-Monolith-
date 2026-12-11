@@ -1,4 +1,4 @@
-const Joi = require("joi");
+import Joi from "joi";
 
 const orderIdParams = {
   params: Joi.object({
@@ -6,4 +6,4 @@ const orderIdParams = {
   }),
 };
 
-module.exports = { orderIdParams };
+export { orderIdParams };

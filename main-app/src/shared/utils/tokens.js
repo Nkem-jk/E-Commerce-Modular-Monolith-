@@ -1,5 +1,5 @@
-const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
+import crypto from "crypto";
+import jwt from "jsonwebtoken";
 
 const RESET_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -32,4 +32,4 @@ function signAccessToken({ id, email }) {
   });
 }
 
-module.exports = { hashToken, createResetToken, signAccessToken, createInviteToken };
+export { hashToken, createResetToken, signAccessToken, createInviteToken };

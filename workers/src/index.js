@@ -1,4 +1,4 @@
-require("dotenv").config();
+import "dotenv/config";
 
 // Fail fast on missing config, before connecting to anything
 const REQUIRED = ["REDIS_URL", "EMAIL_SERVICE_URL", "INTERNAL_API_KEY"];
@@ -11,9 +11,9 @@ if (missing.length) {
   process.exit(1);
 }
 
-const { Worker } = require("bullmq");
-const connection = require("./config/redis");
-const { processEmailJob } = require("./processors/email.processor");
+import { Worker } from "bullmq";
+import connection from "./config/redis.js";
+import { processEmailJob } from "./processors/email.processor.js";
 
 const EMAIL_QUEUE = "email"; // must match EMAIL_QUEUE in main-app
 

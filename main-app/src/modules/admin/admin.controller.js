@@ -1,4 +1,4 @@
-const adminService = require("./admin.service");
+import * as adminService from "./admin.service.js";
 
 async function inviteAdmin(req, res) {
   await adminService.inviteAdmin(req.user.id, req.body);
@@ -20,4 +20,4 @@ async function getAllOrders(req, res) {
   res.status(200).json({ success: true, message: "Orders retrieved", data: orders });
 }
 
-module.exports = { inviteAdmin, acceptInvite, getAllOrders };
+export { inviteAdmin, acceptInvite, getAllOrders };

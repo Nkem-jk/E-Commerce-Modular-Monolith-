@@ -1,4 +1,4 @@
-const cartService = require("./cart.service");
+import * as cartService from "./cart.service.js";
 
 async function getCart(req, res) {
   const items = await cartService.getCart(req.user.id);
@@ -28,4 +28,4 @@ async function removeFromCart(req, res) {
   res.status(200).json({ success: true, message: "Item removed from cart" });
 }
 
-module.exports = { getCart, addToCart, updateQuantity, removeFromCart };
+export { getCart, addToCart, updateQuantity, removeFromCart };

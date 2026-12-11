@@ -1,6 +1,5 @@
-const Joi = require("joi")
-
-module.exports = {
+import Joi from "joi";
+export default {
   add: {
     body: Joi.object({
       productId: Joi.number().integer().positive().required(),

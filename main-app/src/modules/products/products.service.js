@@ -1,7 +1,7 @@
-const productsRepository = require("./products.repository");
-const selects = require("./products.selects");  
-const AppError = require("../../shared/utils/AppError");
-const { generateProductDescription } = require("../../shared/integrations/groq");
+import productsRepository from "./products.repository.js";
+import selects from "./products.selects.js";
+import AppError from "../../shared/utils/AppError.js";
+import { generateProductDescription } from "../../shared/integrations/groq.js";
 
 async function ensureExists(id) {
     const product = await productsRepository.findOne({
@@ -68,11 +68,4 @@ async function checkStock(id) {
     return product.stock > 0;
 }
 
-module.exports = {
-    getAllProducts,
-    getProduct,
-    addProduct,
-    editProduct,
-    removeProduct,
-    checkStock,
-}; 
+export { getAllProducts, getProduct, addProduct, editProduct, removeProduct, checkStock }; 

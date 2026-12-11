@@ -1,9 +1,9 @@
-const { createBullBoard } = require('@bull-board/api');
-const { BullMQAdapter } = require('@bull-board/api/bullMQAdapter');
-const { ExpressAdapter } = require('@bull-board/express');
+import { createBullBoard } from "@bull-board/api";
+import { BullMQAdapter } from "@bull-board/api/bullMQAdapter";
+import { ExpressAdapter } from "@bull-board/express";
 
-const { emailQueue } = require("./emailQueue");
-const { orderExpiryQueue } = require("./orderExpiryQueue");
+import { emailQueue } from "./emailQueue.js";
+import { orderExpiryQueue } from "./orderExpiryQueue.js";
 
 const BULL_BOARD_PATH = "/admin/queues";
 
@@ -22,4 +22,4 @@ function createBullBoardRouter() {
   return serverAdapter.getRouter();
 }
 
-module.exports = { createBullBoardRouter, BULL_BOARD_PATH };
+export { createBullBoardRouter, BULL_BOARD_PATH };

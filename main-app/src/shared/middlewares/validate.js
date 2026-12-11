@@ -1,4 +1,4 @@
-const AppError = require("../utils/AppError");
+import AppError from "../utils/AppError.js";
 
 const options = { abortEarly: false, stripeUnknown: true, convert: true };
 
@@ -41,4 +41,4 @@ function validate(schemas) {
   };
 }
 
-module.exports = validate;
+export default validate;

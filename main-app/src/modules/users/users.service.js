@@ -1,16 +1,16 @@
-const bcrypt = require("bcryptjs");
-const usersRepository = require("./users.repository");
-const selects = require("./users.selects");
-const AppError = require("../../shared/utils/AppError");
-const {
+import bcrypt from "bcryptjs";
+import usersRepository from "./users.repository.js";
+import selects from "./users.selects.js";
+import AppError from "../../shared/utils/AppError.js";
+import {
   hashToken,
   createResetToken,
   signAccessToken,
-} = require("../../shared/utils/tokens");
-const {
+} from "../../shared/utils/tokens.js";
+import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
-} = require("../../shared/queue/emailQueue");
+} from "../../shared/queue/emailQueue.js";
 
 const SALT_ROUNDS = 12;
 
@@ -100,4 +100,4 @@ async function resetPassword({ token, password }) {
   });
 }
 
-module.exports = { register, login, forgotPassword, resetPassword };
+export { register, login, forgotPassword, resetPassword };

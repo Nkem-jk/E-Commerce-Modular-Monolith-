@@ -1,4 +1,4 @@
-const Joi = require("joi");
+import Joi from "joi";
 
 const EMAIL_TYPES = [
   "welcome",
@@ -75,7 +75,7 @@ const adminInviteData = Joi.object({
     .required(),
 });
 
-module.exports = {
+export default {
   EMAIL_TYPES,
   send: {
     body: Joi.object({

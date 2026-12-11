@@ -1,48 +1,51 @@
 // Unit tests for the order-expiry logic added for the payment feature:
 // checkout now schedules an expiry job, and expireOrder cancels unpaid orders.
 
-jest.mock("../../shared/config/db", () => ({
-  $transaction: jest.fn((cb) => cb({})),
-  user: { findUnique: jest.fn() },
+import { vi, describe, it, expect, beforeEach } from "vitest";
+
+
+vi.mock("../../shared/config/db.js", () => ({ default: {
+  $transaction: vi.fn((cb) => cb({})),
+  user: { findUnique: vi.fn() },
+} }));
+
+vi.mock("../cart/cart.repository.js", () => ({ default: {
+  findMany: vi.fn(),
+  deleteMany: vi.fn(),
+} }));
+
+vi.mock("../products/products.repository.js", () => ({ default: {
+  update: vi.fn(),
+} }));
+
+vi.mock("./orders.repository.js", () => ({ default: {
+  create: vi.fn(),
+  findOne: vi.fn(),
+  update: vi.fn(),
+  findMany: vi.fn(),
+} }));
+
+vi.mock("../../shared/queue/orderExpiryQueue.js", () => ({
+  scheduleOrderExpiry: vi.fn(),
+  cancelOrderExpiry: vi.fn(),
 }));
 
-jest.mock("../cart/cart.repository", () => ({
-  findMany: jest.fn(),
-  deleteMany: jest.fn(),
+vi.mock("../../shared/queue/emailQueue.js", () => ({
+  sendOrderExpiredEmail: vi.fn(),
 }));
 
-jest.mock("../products/products.repository", () => ({
-  update: jest.fn(),
-}));
-
-jest.mock("./orders.repository", () => ({
-  create: jest.fn(),
-  findOne: jest.fn(),
-  update: jest.fn(),
-  findMany: jest.fn(),
-}));
-
-jest.mock("../../shared/queue/orderExpiryQueue", () => ({
-  scheduleOrderExpiry: jest.fn(),
-  cancelOrderExpiry: jest.fn(),
-}));
-
-jest.mock("../../shared/queue/emailQueue", () => ({
-  sendOrderExpiredEmail: jest.fn(),
-}));
-
-const prisma = require("../../shared/config/db");
-const cartRepository = require("../cart/cart.repository");
-const productsRepository = require("../products/products.repository");
-const ordersRepository = require("./orders.repository");
-const {
+import prisma from "../../shared/config/db.js";
+import cartRepository from "../cart/cart.repository.js";
+import productsRepository from "../products/products.repository.js";
+import ordersRepository from "./orders.repository.js";
+import {
   scheduleOrderExpiry,
   cancelOrderExpiry,
-} = require("../../shared/queue/orderExpiryQueue");
-const { sendOrderExpiredEmail } = require("../../shared/queue/emailQueue");
-const service = require("./orders.service");
+} from "../../shared/queue/orderExpiryQueue.js";
+import { sendOrderExpiredEmail } from "../../shared/queue/emailQueue.js";
+import * as service from "./orders.service.js";
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 describe("expireOrder", () => {
   it("restores stock, cancels a still-pending order and emails the customer", async () => {

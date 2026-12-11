@@ -1,4 +1,4 @@
-module.exports = (str = '') =>
+export default (str = '') =>
   String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

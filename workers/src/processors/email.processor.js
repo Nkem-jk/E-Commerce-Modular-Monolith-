@@ -1,4 +1,4 @@
-const { sendEmail } = require("../clients/emailService.client");
+import { sendEmail } from "../clients/emailService.client.js";
 
 async function processEmailJob(job) {
   const { type, to, data } = job.data;
@@ -13,4 +13,4 @@ async function processEmailJob(job) {
   return { emailLogId: result.data?.id, status: result.data?.status}
 };
 
-module.exports = { processEmailJob };
+export { processEmailJob };

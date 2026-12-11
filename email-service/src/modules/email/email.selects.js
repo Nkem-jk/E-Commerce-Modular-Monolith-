@@ -1,4 +1,4 @@
-module.exports = {
+export default {
   // returned to the worker
   logResponse: {
     id: true,

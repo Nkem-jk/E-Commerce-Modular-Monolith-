@@ -11,19 +11,19 @@
  *   - + workers + email-svc -> valid email jobs flow to "completed",
  *                              the bad-type job lands in "failed"
  */
-require("dotenv").config();
+import "dotenv/config";
 if (process.env.NODE_ENV === "production") {
   console.error("[seed] refusing to run in production");
   process.exit(1);
 }
 
-const { emailQueue, EMAIL_QUEUE } = require("../src/shared/queue/emailQueue");
-const {
+import { emailQueue, EMAIL_QUEUE } from "../src/shared/queue/emailQueue.js";
+import {
   orderExpiryQueue,
   scheduleOrderExpiry,
-} = require("../src/shared/queue/orderExpiryQueue");
+} from "../src/shared/queue/orderExpiryQueue.js";
 
-const { randomUUID } = require("crypto");
+import { randomUUID } from "crypto";
 
 async function main() {
   console.log("[seed] adding sample jobs...\n");

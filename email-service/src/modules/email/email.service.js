@@ -1,8 +1,8 @@
-const emailRepository = require('./email.repository');
-const selects = require('./email.selects');
-const templates = require('../../templates');
-const resend = require('../../shared/config/resend');
-const AppError = require('../../shared/utils/AppError');
+import emailRepository from "./email.repository.js";
+import selects from "./email.selects.js";
+import templates from "../../templates/index.js";
+import resend from "../../shared/config/resend.js";
+import AppError from "../../shared/utils/AppError.js";
 
 // Decide whether a failed send is worth retrying.
 // Resend returns a real HTTP `statusCode` on API errors; a thrown network or
@@ -99,4 +99,4 @@ async function sendEmail({ type, to, data, jobId }) {
   return { log, duplicate: false };
 }
 
-module.exports = { sendEmail };
+export { sendEmail };

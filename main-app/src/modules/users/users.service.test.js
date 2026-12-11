@@ -2,44 +2,47 @@
 // The database, the email queue, bcrypt and the token helpers are all faked,
 // so each test decides what they return.
 
-jest.mock("./users.repository", () => ({
-  findOne: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
+import { vi, describe, it, expect, beforeEach } from "vitest";
+
+
+vi.mock("./users.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+} }));
+
+vi.mock("../../shared/queue/emailQueue.js", () => ({
+  sendWelcomeEmail: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
 }));
 
-jest.mock("../../shared/queue/emailQueue", () => ({
-  sendWelcomeEmail: jest.fn(),
-  sendPasswordResetEmail: jest.fn(),
+vi.mock("bcryptjs", () => ({ default: {
+  hashSync: vi.fn(() => "dummy-hash"),
+  hash: vi.fn(),
+  compare: vi.fn(),
+} }));
+
+vi.mock("../../shared/utils/tokens.js", () => ({
+  hashToken: vi.fn(),
+  createResetToken: vi.fn(),
+  signAccessToken: vi.fn(),
 }));
 
-jest.mock("bcryptjs", () => ({
-  hashSync: jest.fn(() => "dummy-hash"),
-  hash: jest.fn(),
-  compare: jest.fn(),
-}));
-
-jest.mock("../../shared/utils/tokens", () => ({
-  hashToken: jest.fn(),
-  createResetToken: jest.fn(),
-  signAccessToken: jest.fn(),
-}));
-
-const bcrypt = require("bcryptjs");
-const usersRepository = require("./users.repository");
-const {
+import bcrypt from "bcryptjs";
+import usersRepository from "./users.repository.js";
+import {
   sendWelcomeEmail,
   sendPasswordResetEmail,
-} = require("../../shared/queue/emailQueue");
-const {
+} from "../../shared/queue/emailQueue.js";
+import {
   hashToken,
   createResetToken,
   signAccessToken,
-} = require("../../shared/utils/tokens");
-const usersService = require("./users.service");
+} from "../../shared/utils/tokens.js";
+import * as usersService from "./users.service.js";
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 describe("register", () => {

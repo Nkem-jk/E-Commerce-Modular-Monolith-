@@ -1,11 +1,14 @@
-const path = require('path');
-const swaggerJsdoc = require('swagger-jsdoc');
+import { fileURLToPath as __fileURLToPath } from "node:url";
+import { dirname as __dirnameOf } from "node:path";
+import path from "path";
+import swaggerJsdoc from "swagger-jsdoc";
+const __dirname = __dirnameOf(__fileURLToPath(import.meta.url));
 
 const docsGlob = path
   .join(__dirname, '..', '..', 'modules', '**', '*.docs.js')
   .replace(/\\/g, '/');
 
-module.exports = swaggerJsdoc({
+export default swaggerJsdoc({
   definition: {
     openapi: '3.0.3',
     info: {

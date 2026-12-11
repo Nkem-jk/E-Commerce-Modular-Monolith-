@@ -1,12 +1,12 @@
-const bcrypt = require("bcryptjs");
-const prisma = require("../../shared/config/db");
-const usersRepository = require("../users/users.repository");
-const ordersRepository = require("../orders/orders.repository");
-const invitesRepository = require("./admin.repository");
-const selects = require("./admin.selects");
-const AppError = require("../../shared/utils/AppError");
-const { hashToken, createInviteToken } = require("../../shared/utils/tokens");
-const { sendAdminInviteEmail } = require("../../shared/queue/emailQueue");
+import bcrypt from "bcryptjs";
+import prisma from "../../shared/config/db.js";
+import usersRepository from "../users/users.repository.js";
+import ordersRepository from "../orders/orders.repository.js";
+import invitesRepository from "./admin.repository.js";
+import selects from "./admin.selects.js";
+import AppError from "../../shared/utils/AppError.js";
+import { hashToken, createInviteToken } from "../../shared/utils/tokens.js";
+import { sendAdminInviteEmail } from "../../shared/queue/emailQueue.js";
 
 const SALT_ROUNDS = 12;
 
@@ -86,4 +86,4 @@ function getAllOrders({ status } = {}) {
   });
 }
 
-module.exports = { inviteAdmin, acceptInvite, getAllOrders };
+export { inviteAdmin, acceptInvite, getAllOrders };

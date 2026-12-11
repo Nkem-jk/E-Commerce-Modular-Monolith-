@@ -1,8 +1,8 @@
-const jwt = require("jsonwebtoken");
-const AppError = require("../utils/AppError");
+import jwt from "jsonwebtoken";
+import AppError from "../utils/AppError.js";
 
-const prisma = require("../config/db");
-const permissions = require("../config/permissions");
+import prisma from "../config/db.js";
+import permissions from "../config/permissions.js";
 
 function authenticate(req,res, next) {
   const header = req.headers.authorization;
@@ -54,5 +54,5 @@ function authorize(permission) {
   };
 }
 
-module.exports = { authenticate, authorizeSelf, authorize };
+export { authenticate, authorizeSelf, authorize };
 
