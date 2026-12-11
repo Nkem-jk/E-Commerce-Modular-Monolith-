@@ -353,6 +353,8 @@ BULL_BOARD_PASSWORD=choose-a-strong-secret
 
 > The `email` queue shows jobs produced by main-app even though the separate `workers` service is what consumes them — both sides talk to the same Redis queue, so the dashboard reflects the full picture.
 
+To populate the queues with sample jobs (dev only — refuses to run in production), run `npm run seed:queues --prefix main-app` and watch them flow through the dashboard.
+
 ## Design Notes
 
 - **Resilient background work** – in main-app, email jobs are enqueued, never sent inline. If Redis is down, user actions still succeed and the failure is logged (see [`emailQueue.js`](main-app/src/shared/queue/emailQueue.js)). Jobs retry up to 5 times with exponential backoff.
