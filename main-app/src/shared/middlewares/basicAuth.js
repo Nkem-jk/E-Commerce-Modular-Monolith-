@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-// Length-guarded constant-time compare (timingSafeEqual is throws on unequal lengths)
+// Length-guarded constant-time compare (timingSafeEqual throws on unequal lengths)
 function safeEqual(a,b) {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
@@ -20,7 +20,7 @@ function basicAuth ({ user, password, realm = "Bull Board"}) {
 
     const [ scheme, encoded ]  = header.split(" ");
 
-    if (scheme === "Basic" && encoded ) {
+    if (scheme.toLowerCase() === "basic" && encoded ) {
       const decoded = Buffer.from(encoded, "base64").toString("utf8");
       
       const sep = decoded.indexOf(":");

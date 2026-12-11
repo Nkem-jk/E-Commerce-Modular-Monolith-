@@ -34,7 +34,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "seed:queues": "node scripts/seed-queues.js"
   },
   "dependencies": {
     "@bull-board/api": "^7.2.1",

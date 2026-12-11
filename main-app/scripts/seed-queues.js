@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Dev-only: push sample jobs onto the BullMQ queues so Bull-Board
- * (http://localhost:5000/admin/queues) shows a realistic mix of states.
+ * (http://localhost:3000/admin/queues) shows a realistic mix of states.
  *
  * Run from the main-app folder:
  *   node scripts/seed-queues.js
@@ -12,6 +12,10 @@
  *                              the bad-type job lands in "failed"
  */
 require("dotenv").config();
+if (process.env.NODE_ENV === "production") {
+  console.error("[seed] refusing to run in production");
+  process.exit(1);
+}
 
 const { emailQueue, EMAIL_QUEUE } = require("../src/shared/queue/emailQueue");
 const {
@@ -67,9 +71,9 @@ async function main() {
   console.log("[seed] email   -> queued delayed welcome (fires in 20s)");
 
   // --- order-expiry queue: delayed jobs (the realistic shape) --------------
-  await scheduleOrderExpiry(5101, 15 * 60 * 1000); // ~15 min, like a real hold
-  await scheduleOrderExpiry(5102, 30_000); // 30s, so you can watch it fire
-  console.log("[seed] expiry  -> scheduled orders 5101 (15m) and 5102 (30s)");
+  await scheduleOrderExpiry(999001, 15 * 60 * 1000); // ~15 min, like a real hold
+  await scheduleOrderExpiry(999002, 30_000); // 30s, so you can watch it fire
+  console.log("[seed] expiry  -> scheduled orders 999001 (15m) and 999002 (30s)");
 
   console.log(`\n[seed] done. Open Bull-Board and watch the "${EMAIL_QUEUE}" and "${orderExpiryQueue.name}" queues.`);
 
