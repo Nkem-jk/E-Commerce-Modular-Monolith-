@@ -41,7 +41,7 @@ describe("bull-board dashboard", () => {
     app = require("./app");
   });
 
- it("lets the request through with valid credentials", async () => {
+   it("rejects requests without authentication", async () => {
     const res = await request(app).get("/admin/queues");
 
     expect(res.status).toBe(401);
@@ -54,7 +54,7 @@ describe("bull-board dashboard", () => {
     expect(res.status).toBe(401);
   });
 
-  it ("serves the dashboard with valid credentials", async () => {
+  it("lets the request through with valid credentials", async () => {
     const res = await request(app).get('/admin/queues').auth('testuser', 'testpass');
 
     expect(res.status).toBe(200);

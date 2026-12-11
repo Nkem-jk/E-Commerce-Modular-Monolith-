@@ -339,7 +339,9 @@ You can send requests straight from the page. For main-app's protected routes, c
 
 ## Queue Dashboard (Bull-Board)
 
-main-app mounts [Bull-Board](https://github.com/felixmosh/bull-board) at **`http://localhost:3000/admin/queues`** for inspecting the BullMQ queues — the `email` queue (enqueued here, drained by the worker) and the `order-expiry` queue. From the dashboard you can watch jobs move through waiting/active/completed/failed, read a failed job's payload and stack trace, and retry or remove jobs.To fill the dashboard with sample jobs while developing, run npm run seed:queues inside main-app. It refuses to run when NODE_ENV is production.
+main-app mounts [Bull-Board](https://github.com/felixmosh/bull-board) at **`http://localhost:3000/admin/queues`** for inspecting the BullMQ queues — the `email` queue (enqueued here, drained by the worker) and the `order-expiry` queue. From the dashboard you can watch jobs move through waiting/active/completed/failed, read a failed job's payload and stack trace, and retry or remove jobs.
+
+To fill the dashboard with sample jobs while developing, run npm run seed:queues inside main-app. It refuses to run when NODE_ENV is production.
 
 The dashboard is protected with **HTTP Basic Auth**. It only mounts when both `BULL_BOARD_USER` and `BULL_BOARD_PASSWORD` are set in `main-app/.env`; if either is missing, the route is disabled (it fails closed) and a warning is logged on startup. When enabled, your browser prompts for those credentials on first visit.
 
