@@ -1,8 +1,9 @@
-const { Router } = require('express');
+import emailRoutes from "../modules/email/email.routes.js";
+import { Router } from "express";
 
 const router = Router();
 
-router.use('/email', require('../modules/email/email.routes'));
+router.use('/email', emailRoutes);
 
-module.exports = router;
+export default router;
 

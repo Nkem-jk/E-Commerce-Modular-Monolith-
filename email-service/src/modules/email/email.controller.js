@@ -1,4 +1,4 @@
-const emailService = require('./email.service');
+import * as emailService from "./email.service.js";
 
 async function send(req, res) {
   const { log, duplicate } = await emailService.sendEmail(req.body);
@@ -10,4 +10,4 @@ async function send(req, res) {
   })
 }
 
-module.exports = { send }
+export { send };

@@ -1,11 +1,11 @@
-const esc = require("./escape");
+import esc from "./escape.js";
 
 const naira = (kobo) =>
   `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
 
 // Internal ops alert — a charge came in for an amount that doesn't match the
 // order total, so it's held for a human to decide (refund vs. follow up).
-module.exports = ({ orderId, reference, expected, paid, customerEmail }) => ({
+export default ({ orderId, reference, expected, paid, customerEmail }) => ({
   subject: `[action needed] Payment amount mismatch on order #${orderId}`,
   html: `
     <h2>Payment amount mismatch — order #${orderId} is on hold</h2>

@@ -1,9 +1,9 @@
-const IORedis = require("ioredis");
-const { Worker } = require("bullmq");
-const { ORDER_EXPIRY_QUEUE } = require("../queue/orderExpiryQueue");
-const { ORDER_STATUS } = require("../constants/statuses");
-const ordersService = require("../../modules/orders/orders.service");
-const ordersRepository = require("../../modules/orders/orders.repository");
+import IORedis from "ioredis";
+import { Worker } from "bullmq";
+import { ORDER_EXPIRY_QUEUE } from "../queue/orderExpiryQueue.js";
+import { ORDER_STATUS } from "../constants/statuses.js";
+import * as ordersService from "../../modules/orders/orders.service.js";
+import ordersRepository from "../../modules/orders/orders.repository.js";
 
 // Safety-net sweep interval: catches orders whose delayed job was never
 // scheduled (e.g. Redis was down at checkout) or was lost.
@@ -78,4 +78,4 @@ function startOrderExpiryWorker() {
   return { worker, stop };
 }
 
-module.exports = { startOrderExpiryWorker, SWEEP_EVERY_MS };
+export { startOrderExpiryWorker, SWEEP_EVERY_MS };

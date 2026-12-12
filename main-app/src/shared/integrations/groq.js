@@ -1,4 +1,4 @@
-const Groq = require("groq-sdk");
+import Groq from "groq-sdk";
 
 let client = null;
 
@@ -69,4 +69,4 @@ async function generateProductDescription({ name, price }) {
   }
 }
 
-module.exports = { generateProductDescription };
+export { generateProductDescription };

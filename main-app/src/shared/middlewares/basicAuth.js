@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+import crypto from "crypto";
 
 // Length-guarded constant-time compare (timingSafeEqual throws on unequal lengths)
 function safeEqual(a,b) {
@@ -42,4 +42,4 @@ function basicAuth ({ user, password, realm = "Bull Board"}) {
   }
 }
 
-module.exports = basicAuth;
+export default basicAuth;

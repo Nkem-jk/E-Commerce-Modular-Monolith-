@@ -1,10 +1,11 @@
-const express = require('express');
-const helmet = require('helmet')
-const morgan = require('morgan');
-const swaggerUi = require('swagger-ui-express');
-const swaggerSpec = require('./shared/config/swagger');
-const notFound = require('./shared/middlewares/notFound');
-const errorHandler = require('./shared/middlewares/errorHandler');
+import v1Module from "./routes/v1.js";
+import express from "express";
+import helmet from "helmet";
+import morgan from "morgan";
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./shared/config/swagger.js";
+import notFound from "./shared/middlewares/notFound.js";
+import errorHandler from "./shared/middlewares/errorHandler.js";
 
 const app = express();
 
@@ -18,9 +19,9 @@ app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.get('/api-docs.json', (_req, res) => res.json(swaggerSpec));
 
-app.use('/api/v1', require('./routes/v1'));
+app.use('/api/v1', v1Module);
 
 app.use(notFound);
 app.use(errorHandler);
 
-module.exports = app;
+export default app;

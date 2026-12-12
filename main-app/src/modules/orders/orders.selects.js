@@ -8,7 +8,7 @@ const orderItem = {
   },
 };
 
-module.exports = {
+export default {
   order: {
     id: true,
     userId: true,

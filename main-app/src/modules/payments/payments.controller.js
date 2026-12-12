@@ -1,4 +1,4 @@
-const paymentsService = require("./payments.service");
+import * as paymentsService from "./payments.service.js";
 
 async function initialize(req, res) {
   const payment = await paymentsService.initializePayment(
@@ -50,4 +50,4 @@ async function verify(req, res) {
   });
 }
 
-module.exports = { initialize, webhook, getStatus, verify };
+export { initialize, webhook, getStatus, verify };

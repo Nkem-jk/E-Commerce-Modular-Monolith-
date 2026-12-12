@@ -1,50 +1,53 @@
 /// Unit tests for the customer side of orders: checkout, viewing orders and cancelling.
 // The database, stock, email and expiry timer are faked, so no real service is called.
 
-jest.mock("../../shared/config/db", () => ({
-  $transaction: jest.fn(),
-  user: { findUnique: jest.fn() },
-}));
+import { vi, describe, it, expect, beforeEach } from "vitest";
 
-jest.mock("../cart/cart.repository", () => ({
-  findMany: jest.fn(),
-  deleteMany: jest.fn(),
-}));
 
-jest.mock("../products/products.repository", () => ({
-  update: jest.fn(),
-}));
+vi.mock("../../shared/config/db.js", () => ({ default: {
+  $transaction: vi.fn(),
+  user: { findUnique: vi.fn() },
+} }));
 
-jest.mock("./orders.repository", () => ({
-  create: jest.fn(),
-  findMany: jest.fn(),
-  findOne: jest.fn(),
-  update: jest.fn(),
-}));
+vi.mock("../cart/cart.repository.js", () => ({ default: {
+  findMany: vi.fn(),
+  deleteMany: vi.fn(),
+} }));
+
+vi.mock("../products/products.repository.js", () => ({ default: {
+  update: vi.fn(),
+} }));
+
+vi.mock("./orders.repository.js", () => ({ default: {
+  create: vi.fn(),
+  findMany: vi.fn(),
+  findOne: vi.fn(),
+  update: vi.fn(),
+} }));
 
 // The email is faked, so no email job is added to Redis
-jest.mock("../../shared/queue/emailQueue", () => ({
-  sendOrderExpiredEmail: jest.fn(),
+vi.mock("../../shared/queue/emailQueue.js", () => ({
+  sendOrderExpiredEmail: vi.fn(),
 }));
 
 // The expiry timer is faked, so no job is added to Redis
-jest.mock("../../shared/queue/orderExpiryQueue", () => ({
-  scheduleOrderExpiry: jest.fn(),
-  cancelOrderExpiry: jest.fn(),
+vi.mock("../../shared/queue/orderExpiryQueue.js", () => ({
+  scheduleOrderExpiry: vi.fn(),
+  cancelOrderExpiry: vi.fn(),
 }));
 
-const prisma = require("../../shared/config/db");
-const cartRepository = require("../cart/cart.repository");
-const productsRepository = require("../products/products.repository");
-const ordersRepository = require("./orders.repository");
-const {
+import prisma from "../../shared/config/db.js";
+import cartRepository from "../cart/cart.repository.js";
+import productsRepository from "../products/products.repository.js";
+import ordersRepository from "./orders.repository.js";
+import {
   scheduleOrderExpiry,
   cancelOrderExpiry,
-} = require("../../shared/queue/orderExpiryQueue");
-const ordersService = require("./orders.service");
+} from "../../shared/queue/orderExpiryQueue.js";
+import * as ordersService from "./orders.service.js";
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 
   prisma.$transaction.mockImplementation((callback) => callback({}));
 });

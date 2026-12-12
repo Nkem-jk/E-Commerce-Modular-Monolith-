@@ -1,10 +1,10 @@
 // Run with: npx prisma db seed
 // Creates the first super admin and sample products. Safe to run more than once.
 
-require("dotenv").config(); // load .env before the Prisma client reads DATABASE_URL
+import "dotenv/config"; // load .env before the Prisma client reads DATABASE_URL
 
-const bcrypt = require("bcryptjs");
-const prisma = require("../src/shared/config/db");
+import bcrypt from "bcryptjs";
+import prisma from "../src/shared/config/db.js";
 
 const SALT_ROUNDS = 10;
 

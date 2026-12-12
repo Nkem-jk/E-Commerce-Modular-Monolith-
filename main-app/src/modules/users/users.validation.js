@@ -1,10 +1,10 @@
-const Joi = require("joi");
+import Joi from "joi";
 
 const email = Joi.string().trim().lowercase().email().max(254).required();
 
 const password = Joi.string().min(8).max(72).required();
 
-module.exports = {
+export default {
   register: {
     body: Joi.object({
       name: Joi.string().trim().min(2).max(100).required(),

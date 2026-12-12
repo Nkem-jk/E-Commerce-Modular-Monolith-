@@ -1,8 +1,16 @@
-const { UnrecoverableError } = require('bullmq');
-const { processEmailJob } = require('./email.processor');
+import { vi, describe, it, expect, beforeEach } from "vitest";
 
-process.env.EMAIL_SERVICE_URL = 'http://email.test/api/v1';
-process.env.INTERNAL_API_KEY = 'test-key';
+// Imports run before normal code, so the env vars are set inside vi.hoisted
+vi.hoisted(() => {
+  process.env.EMAIL_SERVICE_URL = 'http://email.test/api/v1';
+  process.env.INTERNAL_API_KEY = 'test-key';
+});
+
+import { UnrecoverableError } from "bullmq";
+import { processEmailJob } from "./email.processor.js";
+
+
+
 
 const job = {
   id: 'a1b2c3',
@@ -16,7 +24,7 @@ const mockResponse = (status, body = {}) => ({
 });
 
 beforeEach(() => {
-  global.fetch = jest.fn();
+  global.fetch = vi.fn();
 });
 
 describe('processEmailJob', () => {

@@ -1,15 +1,15 @@
-const prisma = require("../../shared/config/db");
-const cartRepository = require("../cart/cart.repository");
-const productsRepository = require("../products/products.repository");
-const ordersRepository = require("./orders.repository");
-const selects = require("./orders.selects");
-const AppError = require("../../shared/utils/AppError");
-const { ORDER_STATUS, PAYMENT_STATUS } = require("../../shared/constants/statuses");
-const {
+import prisma from "../../shared/config/db.js";
+import cartRepository from "../cart/cart.repository.js";
+import productsRepository from "../products/products.repository.js";
+import ordersRepository from "./orders.repository.js";
+import selects from "./orders.selects.js";
+import AppError from "../../shared/utils/AppError.js";
+import { ORDER_STATUS, PAYMENT_STATUS } from "../../shared/constants/statuses.js";
+import {
   scheduleOrderExpiry,
   cancelOrderExpiry,
-} = require("../../shared/queue/orderExpiryQueue");
-const { sendOrderExpiredEmail } = require("../../shared/queue/emailQueue");
+} from "../../shared/queue/orderExpiryQueue.js";
+import { sendOrderExpiredEmail } from "../../shared/queue/emailQueue.js";
 
 // How long stock is held for a pending order before it is auto-cancelled.
 const ORDER_HOLD_MS =
@@ -215,10 +215,4 @@ async function expireOrder(orderId) {
   return result.cancelled;
 }
 
-module.exports = {
-  checkout,
-  getMyOrders,
-  getMyOrder,
-  cancelOrder,
-  expireOrder,
-};
+export { checkout, getMyOrders, getMyOrder, cancelOrder, expireOrder };

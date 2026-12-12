@@ -1,6 +1,6 @@
-const esc = require("./escape");
+import esc from "./escape.js";
 
-module.exports = ({ name, orderId }) => ({
+export default ({ name, orderId }) => ({
   subject: `Order #${orderId} cancelled — payment not received`,
   html: `
     <h2>Hi ${esc(name)}, your order has been cancelled.</h2>

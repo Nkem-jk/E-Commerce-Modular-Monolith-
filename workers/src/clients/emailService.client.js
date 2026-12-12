@@ -1,4 +1,4 @@
-const { UnrecoverableError } = require("bullmq");
+import { UnrecoverableError } from "bullmq";
 
 // 4xx codes that can succeed if tried again later. 401/403 are auth/config
 // failures (e.g. a wrong INTERNAL_API_KEY at deploy): fixed by redeploying with
@@ -38,4 +38,4 @@ async function sendEmail(payload) {
   throw new UnrecoverableError(message);
 }
 
-module.exports = { sendEmail }; 
+export { sendEmail }; 

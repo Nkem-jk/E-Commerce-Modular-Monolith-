@@ -4,4 +4,4 @@ const permissions = {
   customer: ["products:read"],
 };
 
-module.exports = permissions;
+export default permissions;

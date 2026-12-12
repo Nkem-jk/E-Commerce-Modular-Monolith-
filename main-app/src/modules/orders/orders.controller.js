@@ -1,4 +1,4 @@
-const ordersService = require("./orders.service");
+import * as ordersService from "./orders.service.js";
 
 async function checkout(req, res) {
   const order = await ordersService.checkout(req.user.id);
@@ -24,4 +24,4 @@ async function cancelOrder(req, res) {
   res.status(200).json({ success: true, message: "Order cancelled", data: order });
 }
 
-module.exports = { checkout, getMyOrders, getMyOrder, cancelOrder };
+export { checkout, getMyOrders, getMyOrder, cancelOrder };

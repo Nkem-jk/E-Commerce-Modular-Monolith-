@@ -1,4 +1,4 @@
-module.exports ={
+export default {
     cartItem: {
         id: true,
         productId: true,

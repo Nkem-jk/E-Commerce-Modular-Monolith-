@@ -1,21 +1,29 @@
-const request = require("supertest");
+import { vi, describe, it, expect } from "vitest";
 
-jest.mock("../../shared/config/resend", () => ({
-  emails: { send: jest.fn() },
-}));
+// Imports run before normal code, so the env vars are set inside vi.hoisted
+vi.hoisted(() => {
+  process.env.INTERNAL_API_KEY = "test-key";
+  process.env.EMAIL_FROM = "Test <test@example.com>";
+});
 
-jest.mock("./email.repository", () => ({
-  findOne: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
-}));
+import request from "supertest";
 
-process.env.INTERNAL_API_KEY = "test-key";
-process.env.EMAIL_FROM = "Test <test@example.com>";
+vi.mock("../../shared/config/resend.js", () => ({ default: {
+  emails: { send: vi.fn() },
+} }));
 
-const resend = require("../../shared/config/resend");
-const repo = require("./email.repository");
-const app = require("../../app");
+vi.mock("./email.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+} }));
+
+
+
+
+import resend from "../../shared/config/resend.js";
+import repo from "./email.repository.js";
+import app from "../../app.js";
 
 const URL = "/api/v1/email/send";
 const welcome = {

@@ -1,7 +1,7 @@
-const cartRepository = require("./cart.repository");
-const productsRepository = require("../products/products.repository");
-const selects = require("./cart.selects");
-const AppError = require("../../shared/utils/AppError");
+import cartRepository from "./cart.repository.js";
+import productsRepository from "../products/products.repository.js";
+import selects from "./cart.selects.js";
+import AppError from "../../shared/utils/AppError.js";
 
 async function checkStock(productId, quantity) {
   const product = await productsRepository.findOne({
@@ -65,4 +65,4 @@ async function removeFromCart(userId, productId) {
   });
 }
 
-module.exports = { getCart, addToCart, updateQuantity, removeFromCart };
+export { getCart, addToCart, updateQuantity, removeFromCart };

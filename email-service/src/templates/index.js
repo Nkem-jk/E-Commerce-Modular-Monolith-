@@ -1,10 +1,18 @@
-module.exports = {
-  welcome: require('./welcome'),
-  password_reset: require('./passwordReset'),
-  order_confirmation: require('./orderConfirmation'),
-  payment_confirmation: require('./paymentConfirmation'),
-  payment_refunded: require('./paymentRefunded'),
-  payment_mismatch: require('./paymentMismatch'),
-  order_expired: require('./orderExpired'),
-  admin_invite: require('./adminInvite'),
+import welcome from "./welcome.js";
+import password_reset from "./passwordReset.js";
+import order_confirmation from "./orderConfirmation.js";
+import payment_confirmation from "./paymentConfirmation.js";
+import payment_refunded from "./paymentRefunded.js";
+import payment_mismatch from "./paymentMismatch.js";
+import order_expired from "./orderExpired.js";
+import admin_invite from "./adminInvite.js";
+export default {
+  welcome,
+  password_reset,
+  order_confirmation,
+  payment_confirmation,
+  payment_refunded,
+  payment_mismatch,
+  order_expired,
+  admin_invite,
 };

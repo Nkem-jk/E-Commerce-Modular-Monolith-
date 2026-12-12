@@ -1,50 +1,53 @@
 // Unit tests for the payment service. Every boundary (database, Paystack, the
 // queues) is mocked, so these exercise the business logic only.
 
-jest.mock("../../shared/config/db", () => ({
+import { vi, describe, it, expect, beforeEach } from "vitest";
+
+
+vi.mock("../../shared/config/db.js", () => ({ default: {
   // Run the transaction callback immediately with a throwaway tx handle
-  $transaction: jest.fn((cb) => cb({})),
+  $transaction: vi.fn((cb) => cb({})),
+} }));
+
+vi.mock("./payments.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+} }));
+
+vi.mock("../orders/orders.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  update: vi.fn(),
+  updateMany: vi.fn(),
+} }));
+
+vi.mock("../../shared/integrations/paystack.js", () => ({
+  initializeTransaction: vi.fn(),
+  verifyTransaction: vi.fn(),
+  refundTransaction: vi.fn(),
+  isValidSignature: vi.fn(),
 }));
 
-jest.mock("./payments.repository", () => ({
-  findOne: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
+vi.mock("../../shared/queue/orderExpiryQueue.js", () => ({
+  cancelOrderExpiry: vi.fn(),
 }));
 
-jest.mock("../orders/orders.repository", () => ({
-  findOne: jest.fn(),
-  update: jest.fn(),
-  updateMany: jest.fn(),
+vi.mock("../../shared/queue/emailQueue.js", () => ({
+  sendPaymentConfirmationEmail: vi.fn(),
+  sendPaymentRefundedEmail: vi.fn(),
+  sendPaymentMismatchAlert: vi.fn(),
 }));
 
-jest.mock("../../shared/integrations/paystack", () => ({
-  initializeTransaction: jest.fn(),
-  verifyTransaction: jest.fn(),
-  refundTransaction: jest.fn(),
-  isValidSignature: jest.fn(),
-}));
-
-jest.mock("../../shared/queue/orderExpiryQueue", () => ({
-  cancelOrderExpiry: jest.fn(),
-}));
-
-jest.mock("../../shared/queue/emailQueue", () => ({
-  sendPaymentConfirmationEmail: jest.fn(),
-  sendPaymentRefundedEmail: jest.fn(),
-  sendPaymentMismatchAlert: jest.fn(),
-}));
-
-const paymentsRepository = require("./payments.repository");
-const ordersRepository = require("../orders/orders.repository");
-const paystack = require("../../shared/integrations/paystack");
-const { cancelOrderExpiry } = require("../../shared/queue/orderExpiryQueue");
-const {
+import paymentsRepository from "./payments.repository.js";
+import ordersRepository from "../orders/orders.repository.js";
+import * as paystack from "../../shared/integrations/paystack.js";
+import { cancelOrderExpiry } from "../../shared/queue/orderExpiryQueue.js";
+import {
   sendPaymentConfirmationEmail,
   sendPaymentRefundedEmail,
   sendPaymentMismatchAlert,
-} = require("../../shared/queue/emailQueue");
-const service = require("./payments.service");
+} from "../../shared/queue/emailQueue.js";
+import * as service from "./payments.service.js";
 
 const futureDate = () => new Date(Date.now() + 10 * 60 * 1000);
 const pastDate = () => new Date(Date.now() - 1000);
@@ -67,7 +70,7 @@ const withOrder = (overrides = {}) => ({
   ...overrides,
 });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 describe("initializePayment", () => {
   it("throws 404 when the order does not exist", async () => {

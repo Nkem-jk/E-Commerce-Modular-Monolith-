@@ -1,42 +1,45 @@
 // Unit tests for the admin service: inviting an admin, accepting an invite and listing all orders.
 // The database, the email queue and the other repositories are faked, so no real service is called.
 
-jest.mock("../../shared/config/db", () => ({
-  $transaction: jest.fn(),
-}));
+import { vi, describe, it, expect, beforeEach } from "vitest";
 
-jest.mock("../users/users.repository", () => ({
-  findOne: jest.fn(),
-  create: jest.fn(),
-}));
 
-jest.mock("../orders/orders.repository", () => ({
-  findMany: jest.fn(),
-}));
+vi.mock("../../shared/config/db.js", () => ({ default: {
+  $transaction: vi.fn(),
+} }));
 
-jest.mock("./admin.repository", () => ({
-  findOne: jest.fn(),
-  create: jest.fn(),
-  delete: jest.fn(),
-  deleteMany: jest.fn(),
-}));
+vi.mock("../users/users.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  create: vi.fn(),
+} }));
+
+vi.mock("../orders/orders.repository.js", () => ({ default: {
+  findMany: vi.fn(),
+} }));
+
+vi.mock("./admin.repository.js", () => ({ default: {
+  findOne: vi.fn(),
+  create: vi.fn(),
+  delete: vi.fn(),
+  deleteMany: vi.fn(),
+} }));
 
 // The email is faked, so no email job is added to Redis
-jest.mock("../../shared/queue/emailQueue", () => ({
-  sendAdminInviteEmail: jest.fn(),
+vi.mock("../../shared/queue/emailQueue.js", () => ({
+  sendAdminInviteEmail: vi.fn(),
 }));
 
-const bcrypt = require("bcryptjs");
-const prisma = require("../../shared/config/db");
-const usersRepository = require("../users/users.repository");
-const ordersRepository = require("../orders/orders.repository");
-const invitesRepository = require("./admin.repository");
-const { sendAdminInviteEmail } = require("../../shared/queue/emailQueue");
-const { hashToken } = require("../../shared/utils/tokens");
-const adminService = require("./admin.service");
+import bcrypt from "bcryptjs";
+import prisma from "../../shared/config/db.js";
+import usersRepository from "../users/users.repository.js";
+import ordersRepository from "../orders/orders.repository.js";
+import invitesRepository from "./admin.repository.js";
+import { sendAdminInviteEmail } from "../../shared/queue/emailQueue.js";
+import { hashToken } from "../../shared/utils/tokens.js";
+import * as adminService from "./admin.service.js";
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 
   // The fake transaction runs the code inside it straight away
   prisma.$transaction.mockImplementation((callback) => callback({}));

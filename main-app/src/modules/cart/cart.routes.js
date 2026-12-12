@@ -1,8 +1,8 @@
-const { Router } = require("express");
-const { authenticate } = require("../../shared/middlewares/auth");
-const validate = require("../../shared/middlewares/validate");
-const schemas = require("./cart.validation");
-const controller = require("./cart.controller");
+import { Router } from "express";
+import { authenticate } from "../../shared/middlewares/auth.js";
+import validate from "../../shared/middlewares/validate.js";
+import schemas from "./cart.validation.js";
+import * as controller from "./cart.controller.js";
 
 const router = Router();
 
@@ -11,4 +11,4 @@ router.post("/", authenticate, validate(schemas.add), controller.addToCart);
 router.put("/:productId", authenticate, validate(schemas.update), controller.updateQuantity);
 router.delete("/:productId", authenticate, controller.removeFromCart);
 
-module.exports = router;
+export default router;

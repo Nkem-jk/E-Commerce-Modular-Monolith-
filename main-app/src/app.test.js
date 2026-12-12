@@ -1,23 +1,25 @@
-const request = require('supertest');
+import { vi, describe, it, expect } from "vitest";
+
+import request from "supertest";
 
 // app.js loads the routes, which load the queues, which open Redis connections.
 // Mock both queues so the test doesn't need Redis and Jest can exit cleanly.
-jest.mock('./shared/queue/emailQueue', () => ({
-  sendWelcomeEmail: jest.fn(),
-  sendPasswordResetEmail: jest.fn(),
-  sendOrderConfirmationEmail: jest.fn(),
-  sendPaymentConfirmationEmail: jest.fn(),
-  sendPaymentRefundedEmail: jest.fn(),
-  sendOrderExpiredEmail: jest.fn(),
-  sendPaymentMismatchAlert: jest.fn(),
+vi.mock("./shared/queue/emailQueue.js", () => ({
+  sendWelcomeEmail: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+  sendOrderConfirmationEmail: vi.fn(),
+  sendPaymentConfirmationEmail: vi.fn(),
+  sendPaymentRefundedEmail: vi.fn(),
+  sendOrderExpiredEmail: vi.fn(),
+  sendPaymentMismatchAlert: vi.fn(),
 }));
 
-jest.mock('./shared/queue/orderExpiryQueue', () => ({
-  scheduleOrderExpiry: jest.fn(),
-  cancelOrderExpiry: jest.fn(),
+vi.mock("./shared/queue/orderExpiryQueue.js", () => ({
+  scheduleOrderExpiry: vi.fn(),
+  cancelOrderExpiry: vi.fn(),
 }));
 
-const app = require('./app');
+import app from "./app.js";
 
 describe('GET /health', () => {
   it('returns 200 with status ok', async () => {

@@ -1,11 +1,11 @@
-require('dotenv').config();
+import "dotenv/config";
 
-const app = require('./app');
-const prisma = require('./shared/config/db');
-const redis = require('./shared/config/redis');
-const { emailQueue } = require('./shared/queue/emailQueue');
-const { orderExpiryQueue } = require('./shared/queue/orderExpiryQueue');
-const { startOrderExpiryWorker } = require('./shared/workers/orderExpiry.worker');
+import app from "./app.js";
+import prisma from "./shared/config/db.js";
+import redis from "./shared/config/redis.js";
+import { emailQueue } from "./shared/queue/emailQueue.js";
+import { orderExpiryQueue } from "./shared/queue/orderExpiryQueue.js";
+import { startOrderExpiryWorker } from "./shared/workers/orderExpiry.worker.js";
 
 const PORT = process.env.PORT || 3000;
 const server = app.listen(PORT, () => console.log(`Main app running on port ${PORT}`));

@@ -1,6 +1,6 @@
-const esc = require('./escape');
+import esc from "./escape.js";
 
-module.exports = ({ inviteUrl }) => ({
+export default ({ inviteUrl }) => ({
   subject: 'You have been invited as an admin',
   html: `
     <p>Hi,</p>

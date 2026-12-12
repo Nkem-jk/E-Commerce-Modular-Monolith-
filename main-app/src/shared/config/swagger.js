@@ -1,5 +1,8 @@
-const path = require("path");
-const swaggerJsdoc = require("swagger-jsdoc");
+import { fileURLToPath as __fileURLToPath } from "node:url";
+import { dirname as __dirnameOf } from "node:path";
+import path from "path";
+import swaggerJsdoc from "swagger-jsdoc";
+const __dirname = __dirnameOf(__fileURLToPath(import.meta.url));
 
 // swagger-jsdoc uses glob patterns, which need forward slashes even on Windows
 const docsGlob = path
@@ -87,4 +90,4 @@ const options = {
   apis: [docsGlob],
 };
 
-module.exports = swaggerJsdoc(options);
+export default swaggerJsdoc(options);

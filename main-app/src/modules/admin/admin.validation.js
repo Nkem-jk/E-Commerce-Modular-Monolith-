@@ -1,8 +1,8 @@
-const Joi = require("joi");
+import Joi from "joi";
 
 const email = Joi.string().trim().lowercase().email().max(254).required();
 
-module.exports = {
+export default {
   invite: {
     body: Joi.object({ email }),
   },

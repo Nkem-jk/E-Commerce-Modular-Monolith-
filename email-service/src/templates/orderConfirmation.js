@@ -1,9 +1,9 @@
-const esc = require("./escape");
+import esc from "./escape.js";
 
 const naira = (kobo) =>
   `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
 
-module.exports = ({ name, orderId, items, total }) => ({
+export default ({ name, orderId, items, total }) => ({
   subject: `Order #${orderId} confirmed`,
   html: `
     <h2>Thanks for your order, ${esc(name)}!</h2>

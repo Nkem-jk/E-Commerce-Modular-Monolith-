@@ -1,4 +1,4 @@
-const prisma = require("../config/db");
+import prisma from "../config/db.js";
 
 function requireSelect(select, method, modelName) {
   if (!select || Object.keys(select).length === 0) {
@@ -59,4 +59,4 @@ function createRepository(modelName) {
   };
 }
 
-module.exports = createRepository;
+export default createRepository;

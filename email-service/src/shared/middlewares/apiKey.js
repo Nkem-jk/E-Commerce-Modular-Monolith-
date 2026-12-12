@@ -1,5 +1,5 @@
-const crypto = require('crypto');
-const AppError = require('../utils/AppError');
+import crypto from "crypto";
+import AppError from "../utils/AppError.js";
 
 function apiKey(req, res, next) {
   const expected = process.env.INTERNAL_API_KEY;
@@ -19,4 +19,4 @@ function apiKey(req, res, next) {
   next();
 }
 
-module.exports = apiKey;
+export default apiKey;

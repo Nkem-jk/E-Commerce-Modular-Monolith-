@@ -1,4 +1,4 @@
-module.exports = {
+export default {
   idOnly: { id: true },
 
   // accepting an invite: which email and role the invite is for

@@ -1,4 +1,4 @@
-const { Resend } = require('resend');
+import { Resend } from "resend";
 
 // Warn at startup so a missing key is visible early, but do NOT construct the
 // client here: `new Resend(undefined)` throws immediately, which would crash
@@ -28,7 +28,7 @@ function getClient() {
 
 // Preserve the `resend.emails.send(...)` call shape used across the service by
 // forwarding property access to the lazily-created client.
-module.exports = new Proxy(
+export default new Proxy(
   {},
   {
     get(_target, prop) {

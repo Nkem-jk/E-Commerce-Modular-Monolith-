@@ -1,26 +1,28 @@
-const request = require("supertest");
+import { vi, describe, it, expect, beforeAll } from "vitest";
+
+import request from "supertest";
 // Mock the queues so this test doesn't need Redis (same idea as app.test.js)
-jest.mock("./shared/queue/emailQueue", () => ({
+vi.mock("./shared/queue/emailQueue.js", () => ({
   emailQueue: { name: "email" },
-  sendWelcomeEmail: jest.fn(),
-  sendPasswordResetEmail: jest.fn(),
-  sendOrderConfirmationEmail: jest.fn(),
-  sendPaymentConfirmationEmail: jest.fn(),
-  sendPaymentRefundedEmail: jest.fn(),
-  sendOrderExpiredEmail: jest.fn(),
-  sendPaymentMismatchAlert: jest.fn(),
-  sendAdminInviteEmail: jest.fn(),
+  sendWelcomeEmail: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+  sendOrderConfirmationEmail: vi.fn(),
+  sendPaymentConfirmationEmail: vi.fn(),
+  sendPaymentRefundedEmail: vi.fn(),
+  sendOrderExpiredEmail: vi.fn(),
+  sendPaymentMismatchAlert: vi.fn(),
+  sendAdminInviteEmail: vi.fn(),
 }));
 
-jest.mock("./shared/queue/orderExpiryQueue", () => ({
+vi.mock("./shared/queue/orderExpiryQueue.js", () => ({
   orderExpiryQueue: { name: "order-expiry" },
-  scheduleOrderExpiry: jest.fn(),
-  cancelOrderExpiry: jest.fn(),
+  scheduleOrderExpiry: vi.fn(),
+  cancelOrderExpiry: vi.fn(),
 }));
 
 // Fake dashboard router: this test is about the password gate, not Bull-Board's own page
-jest.mock("./shared/queue/bullBoard", () => {
-  const express = require("express");
+vi.mock("./shared/queue/bullBoard.js", async () => {
+  const express = (await import("express")).default;
   return {
     BULL_BOARD_PATH: "/admin/queues",
     createBullBoardRouter: () => {
@@ -34,11 +36,11 @@ jest.mock("./shared/queue/bullBoard", () => {
 describe("bull-board dashboard", () => {
   let app;
 
-  beforeAll(() => {
+  beforeAll(async () => {
     process.env.BULL_BOARD_USER = "testuser";
     process.env.BULL_BOARD_PASSWORD = "testpass";
-    jest.resetModules(); // Clear the require cache so the app picks up the new env vars
-    app = require("./app");
+    vi.resetModules(); // Clear the require cache so the app picks up the new env vars
+    app = (await import("./app.js")).default;
   });
 
    it("rejects requests without authentication", async () => {
