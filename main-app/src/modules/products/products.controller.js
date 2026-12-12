@@ -1,4 +1,4 @@
-const productsService = require("./products.service");
+import * as productsService from "./products.service.js";
 
 async function getProducts(req, res) {
     const products = await productsService.getAllProducts();
@@ -36,11 +36,4 @@ async function stockCheck(req, res) {
     res.status(200).json({ success: true, message: "Stock checked successfully", data: { inStock } });
 }
 
-module.exports = {
-    getProducts,
-    getProduct,
-    addProduct,
-    editProduct,
-    removeProduct,
-    stockCheck  
-};
+export { getProducts, getProduct, addProduct, editProduct, removeProduct, stockCheck };

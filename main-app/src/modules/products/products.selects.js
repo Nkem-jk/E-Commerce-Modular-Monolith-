@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     //returns all product lists, details, and after create or update
     publicProduct: {
         id: true,

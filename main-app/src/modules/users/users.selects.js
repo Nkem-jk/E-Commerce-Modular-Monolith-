@@ -1,4 +1,4 @@
-module.exports = {
+export default {
   // returned to client after register
   publicUser: { id: true, name: true, email: true, createdAt: true },
 

@@ -1,4 +1,4 @@
-const prisma = require("../config/db");
+import prisma from "../config/db.js";
 
 function requireSelect(select, method, modelName) {
   if (!select || Object.keys(select).length === 0) {
@@ -48,7 +48,15 @@ function createRepository(modelName) {
       requireSelect(select, "delete", modelName);
       return model(tx).delete({ where, select });
     },
+    
+    deleteMany({ where }, tx) {
+      // Guard: an empty where would delete every row in the table
+      if (!where || Object.keys(where).length === 0){
+        throw new Error(`${modelName}.deleteMany: "where" is required`)
+      }
+      return model(tx).deleteMany({ where }); // returns {count}
+    },
   };
 }
 
-module.exports = createRepository;
+export default createRepository;

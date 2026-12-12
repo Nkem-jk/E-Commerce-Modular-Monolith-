@@ -1,4 +1,4 @@
-const usersService = require("./users.service");
+import * as usersService from "./users.service.js";
 
 async function register(req, res) {
   const user = await usersService.register(req.body);
@@ -36,4 +36,4 @@ async function resetPassword(req, res) {
     });
 }
 
-module.exports = { register, login, forgotPassword, resetPassword };
+export { register, login, forgotPassword, resetPassword };

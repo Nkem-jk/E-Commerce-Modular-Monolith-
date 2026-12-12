@@ -19,6 +19,8 @@ model User {
   password       String      // Never plain text
   resetToken     String?     // Store a hash of the token, not the token itself
   resetTokenExpiry DateTime?
+  roleName       String      @default("customer")
+  role           Role        @relation(fields:[roleName], references: [name])
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
@@ -58,11 +60,32 @@ model Order {
   userId     Int
   status     String     @default("pending") // pending | paid | delivered | cancelled
   total      Int        // in kobo: ₦1,500.00 = 150000
+  expiresAt  DateTime?  // when the 15-minutehold ends
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
 
   user        User      @relation(fields: [userId], references: [id])
   items      OrderItem[]
+  payment    Payment?
+
+  @@index([status, expiresAt]) // makes the "find expired pending orders" sweep fast
+}
+
+model Payment {
+  id                    Int           @id @default(autoincrement())
+  orderId               Int           @unique
+  reference             String        @unique
+  amount                Int           // Kobo, must equal order.total
+  status                String        @default("pending") // pending | processing | success | refunded | refund_failed
+  paystackId            String?
+  authorizationUrl      String?
+  accessCode            String?
+  failureReason         String?
+  paidAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  order                 Order         @relation(fields: [orderId], references: [id])
 }
 
 model OrderItem {
@@ -74,4 +97,19 @@ model OrderItem {
 
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product     Product @relation(fields: [productId], references: [id])
+}
+
+model Role{
+  name        String  @id
+  user        User[]
+}
+
+model AdminInvite {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  roleName    String   @default("admin")
+  tokenHash   String   @unique // hash of the token in the email, never the token itself
+  expiresAt   DateTime
+  invitedById Int
+  createdAt   DateTime @default(now())
 }
